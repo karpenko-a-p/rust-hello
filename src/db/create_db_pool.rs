@@ -1,9 +1,9 @@
 use sqlx::SqlitePool;
 use sqlx::sqlite::SqliteConnectOptions;
 
-pub async fn create_db_pool() -> SqlitePool {
+pub async fn create_db_pool(database_url: String) -> SqlitePool {
     let db_connect_options = SqliteConnectOptions::new()
-        .filename("sqlite.db")
+        .filename(database_url)
         .create_if_missing(true);
 
     let db_pool = SqlitePool::connect_with(db_connect_options)

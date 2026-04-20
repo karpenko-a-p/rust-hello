@@ -1,8 +1,10 @@
 mod app;
+mod setup_config;
 mod db;
 mod entities;
 mod web;
 
+use crate::setup_config::setup_config;
 use crate::db::create_db_pool;
 use crate::web::greeting::build_greeting_router;
 use crate::web::todo::{TodoRepo, build_todo_router};
@@ -13,7 +15,9 @@ use web::shared::AppState;
 
 #[tokio::main]
 async fn main() {
-    let db_pool = create_db_pool().await;
+    let config = setup_config();
+
+    let db_pool = create_db_pool(config.database_url).await;
 
     let app_state = AppState {
         todo_repo: Arc::new(TodoRepo::new(db_pool.clone())),
