@@ -1,22 +1,22 @@
 use crate::app::abstracts::{Error, TodoRepo as AbstractTodoRepo};
 use crate::entities::Todo;
 use async_trait::async_trait;
-use sqlx::{FromRow, SqlitePool};
+use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 pub struct TodoRepo {
-    db_pool: SqlitePool,
+    db_pool: PgPool,
 }
 
 impl TodoRepo {
-    pub fn new(db_pool: SqlitePool) -> TodoRepo {
+    pub fn new(db_pool: PgPool) -> TodoRepo {
         TodoRepo { db_pool }
     }
 }
 
 #[derive(FromRow)]
 struct DbTodo {
-    id: String,
+    id: String, // fixme: in DB its a big serial (error)
     message: String,
 }
 

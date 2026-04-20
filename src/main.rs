@@ -1,14 +1,14 @@
 mod app;
-mod db;
 mod entities;
 mod setup_app_state;
 mod setup_config;
+mod setup_db;
 mod setup_tracing;
 mod web;
 
-use crate::db::create_db_pool;
 use crate::setup_app_state::setup_app_state;
 use crate::setup_config::setup_config;
+use crate::setup_db::setup_db;
 use crate::setup_tracing::setup_tracing;
 use crate::web::greeting::build_greeting_router;
 use crate::web::todo::build_todo_router;
@@ -23,7 +23,7 @@ async fn main() {
 
     let _guard_must_alive = setup_tracing();
 
-    let db_pool = create_db_pool(config.database_url).await;
+    let db_pool = setup_db(config.database_url).await;
 
     let app_state = setup_app_state(&db_pool);
 

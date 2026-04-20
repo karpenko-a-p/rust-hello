@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18.3-alpine3.23
+    container_name: postgres
+    restart: unless-stopped
+    volumes:
+      - database-storage:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: admin
+      POSTGRES_DB: my_database
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PGTZ: 'Europe/Moscow'
+      TZ: 'Europe/Moscow'
+
+volumes:
+  database-storage:
