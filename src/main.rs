@@ -1,31 +1,36 @@
 mod app;
-mod setup_config;
 mod db;
 mod entities;
+mod setup_app_state;
+mod setup_config;
+mod setup_tracing;
 mod web;
 
-use crate::setup_config::setup_config;
 use crate::db::create_db_pool;
+use crate::setup_app_state::setup_app_state;
+use crate::setup_config::setup_config;
+use crate::setup_tracing::setup_tracing;
 use crate::web::greeting::build_greeting_router;
-use crate::web::todo::{TodoRepo, build_todo_router};
+use crate::web::todo::build_todo_router;
 use axum::Router;
-use std::sync::Arc;
+use log::info;
 use tokio::net::TcpListener;
-use web::shared::AppState;
+use tower_http::trace::TraceLayer;
 
 #[tokio::main]
 async fn main() {
     let config = setup_config();
 
+    let _guard_must_alive = setup_tracing();
+
     let db_pool = create_db_pool(config.database_url).await;
 
-    let app_state = AppState {
-        todo_repo: Arc::new(TodoRepo::new(db_pool.clone())),
-    };
+    let app_state = setup_app_state(&db_pool);
 
     let router = Router::new()
         .nest("/api/v1/greetings", build_greeting_router())
-        .nest("/api/v1/todos", build_todo_router(app_state.clone()));
+        .nest("/api/v1/todos", build_todo_router(app_state.clone()))
+        .layer(TraceLayer::new_for_http());
 
     let address = "0.0.0.0:3000";
 
@@ -33,7 +38,7 @@ async fn main() {
         .await
         .expect(format!("Can't listen adress {address}").as_str());
 
-    println!("Listening on {address}");
+    info!("Listening on {address}");
 
     axum::serve(listener, router)
         .await
