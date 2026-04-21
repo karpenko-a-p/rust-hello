@@ -2,6 +2,7 @@ use super::dtos::{TodoCreateDto, TodoResponseDto};
 use crate::app::abstracts::Error;
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
+use crate::web::shared::traits::Validate;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -13,6 +14,10 @@ async fn create_todo(
     State(AppState { todo_repo }): State<AppState>,
     Json(query_dto): Json<TodoCreateDto>,
 ) -> impl IntoResponse {
+    if let Err(error_message) = query_dto.validate() {
+        return (StatusCode::BAD_REQUEST, Json(json!(error_message)));
+    }
+
     match todo_repo.create_todo(query_dto.message).await {
         Ok(todo) => {
             let response_dto = TodoResponseDto::map_from_model(todo);
