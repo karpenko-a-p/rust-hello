@@ -11,3 +11,9 @@ impl<T> ErrorDto<T> {
         ErrorDto { message, payload }
     }
 }
+
+impl ErrorDto<()> {
+    pub fn message(message: String) -> Self {
+        ErrorDto::new(message, None)
+    }
+}
