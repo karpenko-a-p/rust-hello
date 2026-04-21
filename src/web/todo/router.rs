@@ -26,7 +26,7 @@ async fn create_todo(
 }
 
 async fn get_todo_by_id(
-    Path(todo_id): Path<String>,
+    Path(todo_id): Path<i64>,
     State(AppState { todo_repo }): State<AppState>,
 ) -> impl IntoResponse {
     match todo_repo.get_todo_by_id(todo_id).await {
@@ -42,7 +42,7 @@ async fn get_todo_by_id(
 }
 
 async fn delete_todo_by_id(
-    Path(todo_id): Path<String>,
+    Path(todo_id): Path<i64>,
     State(AppState { todo_repo }): State<AppState>,
 ) -> impl IntoResponse {
     match todo_repo.delete_todo_by_id(todo_id.clone()).await {

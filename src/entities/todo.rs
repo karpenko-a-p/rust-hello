@@ -1,4 +1,4 @@
 pub struct Todo {
-    pub id: String,
+    pub id: i64,
     pub message: String,
 }
