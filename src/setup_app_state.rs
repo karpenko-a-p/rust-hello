@@ -1,5 +1,5 @@
+use crate::infra::repos::todo_repo::TodoRepo;
 use crate::web::shared::AppState;
-use crate::web::slices::todo::TodoRepo;
 use sqlx::PgPool;
 use std::sync::Arc;
 

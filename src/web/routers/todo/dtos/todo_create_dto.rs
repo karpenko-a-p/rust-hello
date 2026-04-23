@@ -1,5 +1,5 @@
-use serde::Deserialize;
 use crate::web::shared::traits::Validate;
+use serde::Deserialize;
 
 #[derive(Deserialize)]
 pub struct TodoCreateDto {

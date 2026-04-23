@@ -1,5 +1,6 @@
 mod app;
 mod entities;
+mod infra;
 mod setup_app_state;
 mod setup_config;
 mod setup_db;
@@ -10,8 +11,8 @@ use crate::setup_app_state::setup_app_state;
 use crate::setup_config::setup_config;
 use crate::setup_db::setup_db;
 use crate::setup_tracing::setup_tracing;
-use crate::web::slices::greeting::build_greeting_router;
-use crate::web::slices::todo::build_todo_router;
+use crate::web::routers::auth::build_auth_router;
+use crate::web::routers::todo::build_todo_router;
 use axum::Router;
 use log::info;
 use tokio::net::TcpListener;
@@ -28,7 +29,7 @@ async fn main() {
     let app_state = setup_app_state(&db_pool);
 
     let router = Router::new()
-        .nest("/api/v1/greetings", build_greeting_router())
+        .nest("/api/v1/auth", build_auth_router(app_state.clone()))
         .nest("/api/v1/todos", build_todo_router(app_state.clone()))
         .layer(TraceLayer::new_for_http());
 
