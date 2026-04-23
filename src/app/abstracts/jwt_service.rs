@@ -1,9 +1,6 @@
-use async_trait::async_trait;
-
-pub struct JwtSignClaims {
-    pub id: String,
-    pub email: String,
-    pub role: String,
+pub enum JwtError {
+    Internal(String),
+    Expired,
 }
 
 pub struct JwtClaims {
@@ -11,10 +8,16 @@ pub struct JwtClaims {
     pub email: String,
     pub role: String,
     pub exp: usize,
+    // Below optional (check jsonwebtoken docs)
+    // pub aud: String,
+    // pub iat: usize,
+    // pub iss: String,
+    // pub nbf: usize,
+    // pub sub: String,
 }
 
-#[async_trait]
 pub trait JwtService: Send + Sync {
-    async fn sign(claims: JwtSignClaims) -> String;
-    async fn decode(jwt: String) -> JwtClaims;
+    fn encode(&self, id: String, email: String, role: String) -> Result<String, JwtError>;
+
+    fn decode(&self, token: String) -> Result<JwtClaims, JwtError>;
 }

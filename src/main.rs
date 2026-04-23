@@ -26,7 +26,7 @@ async fn main() {
 
     let db_pool = setup_db(config.database_url).await;
 
-    let app_state = setup_app_state(&db_pool);
+    let app_state = setup_app_state(db_pool, config.jwt_secret, config.jwt_token_life_time_hours);
 
     let router = Router::new()
         .nest("/api/v1/auth", build_auth_router(app_state.clone()))

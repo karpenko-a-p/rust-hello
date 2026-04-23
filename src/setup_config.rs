@@ -4,6 +4,7 @@ use std::env;
 pub struct Config {
     pub database_url: String,
     pub jwt_secret: String,
+    pub jwt_token_life_time_hours: u8,
 }
 
 pub fn setup_config() -> Config {
@@ -12,5 +13,9 @@ pub fn setup_config() -> Config {
     Config {
         database_url: env::var("DATABASE_URL").expect("DATABASE_URL not set"),
         jwt_secret: env::var("JWT_SECRET").expect("JWT_SECRET not set"),
+        jwt_token_life_time_hours: env::var("JWT_TOKEN_LIFETIME_HOURS")
+            .expect("JWT_TOKEN_LIFETIME_HOURS not set")
+            .parse()
+            .expect("JWT_TOKEN_LIFETIME_HOURS cant parse"),
     }
 }
