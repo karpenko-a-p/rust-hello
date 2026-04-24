@@ -1,4 +1,4 @@
-use crate::entities::Todo;
+use crate::entities::todo::Todo;
 use serde::Serialize;
 
 #[derive(Serialize)]

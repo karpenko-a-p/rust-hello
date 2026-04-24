@@ -1,4 +1,4 @@
-use crate::entities::Todo;
+use crate::entities::todo::Todo;
 use async_trait::async_trait;
 
 pub struct TodoError(pub String);

@@ -1,5 +1,5 @@
 use crate::app::abstracts::todo_repo::{TodoError, TodoRepo as AbstractTodoRepo};
-use crate::entities::Todo;
+use crate::entities::todo::Todo;
 use async_trait::async_trait;
 use sqlx::{FromRow, PgPool};
 

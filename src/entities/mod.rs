@@ -1,3 +1,2 @@
-mod todo;
-
-pub use todo::Todo;
+pub mod todo;
+pub mod user;
