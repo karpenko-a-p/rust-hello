@@ -1,5 +1,5 @@
 use super::dtos::{TodoCreateDto, TodoResponseDto};
-use crate::app::abstracts::Error;
+use crate::app::abstracts::todo_repo::TodoError;
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
 use crate::web::shared::traits::IntoRes;
@@ -23,7 +23,7 @@ async fn create_todo(
             let response_dto = TodoResponseDto::map_from_model(todo);
             (StatusCode::CREATED, response_dto.into_res())
         }
-        Err(Error(error_message)) => (
+        Err(TodoError(error_message)) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             ErrorDto::message(error_message.to_string()).into_res(),
         ),
@@ -39,7 +39,7 @@ async fn get_todo_by_id(
             let response_dto = TodoResponseDto::map_from_model(todo);
             (StatusCode::OK, response_dto.into_res())
         }
-        Err(Error(error_message)) => (
+        Err(TodoError(error_message)) => (
             StatusCode::NOT_FOUND,
             ErrorDto::message(error_message.to_string()).into_res(),
         ),
@@ -55,7 +55,7 @@ async fn delete_todo_by_id(
             StatusCode::OK,
             format!("todo with id {} deleted", todo_id).into_res(),
         ),
-        Err(Error(error_message)) => (
+        Err(TodoError(error_message)) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             ErrorDto::message(error_message.to_string()).into_res(),
         ),

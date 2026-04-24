@@ -1,10 +1,25 @@
 use crate::web::shared::AppState;
-use axum::Router;
+use axum::extract::State;
 use axum::response::IntoResponse;
 use axum::routing::post;
+use axum::{Json, Router};
+use serde::Deserialize;
 
-async fn register() -> impl IntoResponse {}
+#[derive(Deserialize)]
+struct UserRegisterDto {
+    email: String,
+    password: String,
+}
+
+async fn register(
+    State(app): State<AppState>,
+    Json(user_register_dto): Json<UserRegisterDto>,
+) -> impl IntoResponse {
+    "Auth"
+}
+
 async fn login() -> impl IntoResponse {}
+
 async fn logout() -> impl IntoResponse {}
 
 pub fn build_auth_router(app_state: AppState) -> Router {

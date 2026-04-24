@@ -1,4 +1,4 @@
-use crate::app::abstracts::{Error, TodoRepo as AbstractTodoRepo};
+use crate::app::abstracts::todo_repo::{TodoError, TodoRepo as AbstractTodoRepo};
 use crate::entities::Todo;
 use async_trait::async_trait;
 use sqlx::{FromRow, PgPool};
@@ -30,32 +30,32 @@ impl DbTodo {
 
 #[async_trait]
 impl AbstractTodoRepo for TodoRepo {
-    async fn create_todo(&self, message: String) -> Result<Todo, Error> {
+    async fn create_todo(&self, message: String) -> Result<Todo, TodoError> {
         let db_todo =
             sqlx::query_as::<_, DbTodo>("insert into todos (message) values ($1) returning *")
                 .bind(message)
                 .fetch_one(&self.db_pool)
                 .await
-                .map_err(|db_err| Error(db_err.to_string()))?;
+                .map_err(|db_err| TodoError(db_err.to_string()))?;
 
         Ok(db_todo.map_to_model())
     }
 
-    async fn get_todo_by_id(&self, id: i64) -> Result<Todo, Error> {
+    async fn get_todo_by_id(&self, id: i64) -> Result<Todo, TodoError> {
         sqlx::query_as::<_, DbTodo>("select * from todos where id = $1 limit 1")
             .bind(id)
             .fetch_one(&self.db_pool)
             .await
             .and_then(|db_todo| Ok(db_todo.map_to_model()))
-            .map_err(|db_err| Error(db_err.to_string()))
+            .map_err(|db_err| TodoError(db_err.to_string()))
     }
 
-    async fn delete_todo_by_id(&self, id: i64) -> Result<(), Error> {
+    async fn delete_todo_by_id(&self, id: i64) -> Result<(), TodoError> {
         sqlx::query("delete from todos where id = $1")
             .bind(id)
             .execute(&self.db_pool)
             .await
-            .map_err(|db_err| Error(db_err.to_string()))?;
+            .map_err(|db_err| TodoError(db_err.to_string()))?;
 
         Ok(())
     }

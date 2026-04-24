@@ -4,7 +4,7 @@ pub enum JwtError {
 }
 
 pub struct JwtClaims {
-    pub id: String,
+    pub id: i64,
     pub email: String,
     pub role: String,
     pub exp: usize,
@@ -17,7 +17,7 @@ pub struct JwtClaims {
 }
 
 pub trait JwtService: Send + Sync {
-    fn encode(&self, id: String, email: String, role: String) -> Result<String, JwtError>;
+    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError>;
 
     fn decode(&self, token: String) -> Result<JwtClaims, JwtError>;
 }
