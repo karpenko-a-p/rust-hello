@@ -1,7 +1,7 @@
-use crate::app::abstracts::jwt_service::JwtService;
-use crate::app::abstracts::password_service::PasswordService;
-use crate::app::abstracts::todo_repo::TodoRepo;
-use crate::app::abstracts::user_repo::UserRepo;
+use crate::app::services::jwt_service::JwtService;
+use crate::app::services::password_service::PasswordService;
+use crate::app::repos::todo_repo::TodoRepo;
+use crate::app::repos::user_repo::UserRepo;
 use std::sync::Arc;
 
 #[derive(Clone)]

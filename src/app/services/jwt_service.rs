@@ -1,3 +1,5 @@
+use crate::app::shared::error_message::ErrorMessage;
+
 pub enum JwtError {
     Internal(String),
     Expired,
@@ -17,7 +19,7 @@ pub struct JwtClaims {
 }
 
 pub trait JwtService: Send + Sync {
-    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError>;
+    fn encode(&self, id: i64, email: String, role: String) -> Result<String, ErrorMessage>;
 
     fn decode(&self, token: String) -> Result<JwtClaims, JwtError>;
 }

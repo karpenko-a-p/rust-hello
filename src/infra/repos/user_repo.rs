@@ -1,4 +1,5 @@
-use crate::app::abstracts::user_repo::{UserError, UserRepo as AbstractUserRepo};
+use crate::app::repos::user_repo::UserRepo as AbstractUserRepo;
+use crate::app::shared::error_message::ErrorMessage;
 use crate::entities::user::{Role, User};
 use async_trait::async_trait;
 use chrono::NaiveDateTime;
@@ -63,7 +64,7 @@ impl AbstractUserRepo for UserRepo {
         email: String,
         password: String,
         role: Role,
-    ) -> Result<User, UserError> {
+    ) -> Result<User, ErrorMessage> {
         sqlx::query_as::<_, DbUser>(
             "insert into users (email, password, role) values ($1, $2, $3)
             returning id, email, role, create_date",
@@ -74,10 +75,10 @@ impl AbstractUserRepo for UserRepo {
         .fetch_one(&self.db_pool)
         .await
         .and_then(|created_db_user| Ok(created_db_user.to_user()))
-        .map_err(|err| UserError(err.to_string()))
+        .map_err(|err| err.to_string())
     }
 
-    async fn get_user_by_id(&self, id: i64) -> Result<User, UserError> {
+    async fn get_user_by_id(&self, id: i64) -> Result<User, ErrorMessage> {
         sqlx::query_as::<_, DbUser>(
             "select id, email, role, create_date from users where id = $1 limit 1",
         )
@@ -85,39 +86,43 @@ impl AbstractUserRepo for UserRepo {
         .fetch_one(&self.db_pool)
         .await
         .and_then(|db_user| Ok(db_user.to_user()))
-        .map_err(|err| UserError(err.to_string()))
+        .map_err(|err| err.to_string())
     }
 
-    async fn update_user_email_by_id(&self, id: i64, new_email: String) -> Result<(), UserError> {
+    async fn update_user_email_by_id(
+        &self,
+        id: i64,
+        new_email: String,
+    ) -> Result<(), ErrorMessage> {
         sqlx::query("update users set email = $1 where id = $2")
             .bind(new_email)
             .bind(id)
             .execute(&self.db_pool)
             .await
             .and_then(|_| Ok(()))
-            .map_err(|err| UserError(err.to_string()))
+            .map_err(|err| err.to_string())
     }
 
     async fn update_user_password_by_id(
         &self,
         id: i64,
         new_password: String,
-    ) -> Result<(), UserError> {
+    ) -> Result<(), ErrorMessage> {
         sqlx::query("update users set password = $1 where id = $2")
             .bind(new_password)
             .bind(id)
             .execute(&self.db_pool)
             .await
             .and_then(|_| Ok(()))
-            .map_err(|err| UserError(err.to_string()))
+            .map_err(|err| err.to_string())
     }
 
-    async fn delete_user_by_id(&self, id: i64) -> Result<(), UserError> {
+    async fn delete_user_by_id(&self, id: i64) -> Result<(), ErrorMessage> {
         sqlx::query("delete from users where id = $1")
             .bind(id)
             .execute(&self.db_pool)
             .await
             .and_then(|_| Ok(()))
-            .map_err(|err| UserError(err.to_string()))
+            .map_err(|err| err.to_string())
     }
 }
