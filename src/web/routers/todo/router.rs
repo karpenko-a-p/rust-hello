@@ -1,7 +1,7 @@
 use super::dtos::{TodoCreateDto, TodoResponseDto};
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
-use crate::web::shared::traits::IntoRes;
+use crate::web::shared::traits::ToRes;
 use crate::web::shared::traits::Validate;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -14,17 +14,17 @@ async fn create_todo(
     Json(query_dto): Json<TodoCreateDto>,
 ) -> impl IntoResponse {
     if let Err(error_message) = query_dto.validate() {
-        return (StatusCode::BAD_REQUEST, error_message.into_res());
+        return (StatusCode::BAD_REQUEST, error_message.to_res());
     }
 
     match app.todo_repo.create_todo(query_dto.message).await {
         Ok(todo) => {
             let response_dto = TodoResponseDto::map_from_model(todo);
-            (StatusCode::CREATED, response_dto.into_res())
+            (StatusCode::CREATED, response_dto.to_res())
         }
         Err(error_message) => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            ErrorDto::message(error_message).into_res(),
+            ErrorDto::message(error_message).to_res(),
         ),
     }
 }
@@ -36,11 +36,11 @@ async fn get_todo_by_id(
     match app.todo_repo.get_todo_by_id(todo_id).await {
         Ok(todo) => {
             let response_dto = TodoResponseDto::map_from_model(todo);
-            (StatusCode::OK, response_dto.into_res())
+            (StatusCode::OK, response_dto.to_res())
         }
         Err(error_message) => (
             StatusCode::NOT_FOUND,
-            ErrorDto::message(error_message).into_res(),
+            ErrorDto::message(error_message).to_res(),
         ),
     }
 }
@@ -52,11 +52,11 @@ async fn delete_todo_by_id(
     match app.todo_repo.delete_todo_by_id(todo_id.clone()).await {
         Ok(_) => (
             StatusCode::OK,
-            format!("todo with id {} deleted", todo_id).into_res(),
+            format!("todo with id {} deleted", todo_id).to_res(),
         ),
         Err(error_message) => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            ErrorDto::message(error_message).into_res(),
+            ErrorDto::message(error_message).to_res(),
         ),
     }
 }

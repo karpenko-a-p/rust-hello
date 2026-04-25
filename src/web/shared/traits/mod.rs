@@ -1,5 +1,5 @@
-mod into_res;
+mod to_res;
 mod validate;
 
-pub use into_res::IntoRes;
+pub use to_res::ToRes;
 pub use validate::Validate;

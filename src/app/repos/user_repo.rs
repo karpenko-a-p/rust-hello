@@ -23,4 +23,6 @@ pub trait UserRepo: Send + Sync {
     ) -> Result<(), ErrorMessage>;
 
     async fn delete_user_by_id(&self, id: i64) -> Result<(), ErrorMessage>;
+
+    async fn check_user_exists_by_email(&self, email: String) -> bool;
 }

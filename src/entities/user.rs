@@ -5,6 +5,15 @@ pub enum Role {
     User,
 }
 
+impl Role {
+    pub fn to_string(&self) -> String {
+        match self {
+            Role::Admin => "Admin".to_string(),
+            Role::User => "User".to_string(),
+        }
+    }
+}
+
 pub struct User {
     pub id: i64,
     pub email: String,

@@ -125,4 +125,12 @@ impl AbstractUserRepo for UserRepo {
             .and_then(|_| Ok(()))
             .map_err(|err| err.to_string())
     }
+
+    async fn check_user_exists_by_email(&self, email: String) -> bool {
+        sqlx::query_scalar::<_, bool>("select 1::bool from users where email = $1 limit 1")
+            .bind(email)
+            .fetch_one(&self.db_pool)
+            .await
+            .unwrap_or(false)
+    }
 }
