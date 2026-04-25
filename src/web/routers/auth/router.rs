@@ -1,24 +1,25 @@
 use super::dtos::{UserDto, UserRegisterDto};
 use crate::entities::user::Role;
-use crate::web::constants::cookies::JWT_COOKIE_NAME;
 use crate::web::shared::AppState;
-use crate::web::shared::traits::ToRes;
-use crate::web::shared::traits::Validate;
+use crate::web::shared::traits::{ToJsonString, Validate};
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::header::AUTHORIZATION;
+use axum::http::{Response, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
 use log::error;
-use tower_cookies::{Cookie, Cookies};
 
+#[axum::debug_handler]
 async fn register(
-    cookies: Cookies,
     State(app): State<AppState>,
     Json(user_register_dto): Json<UserRegisterDto>,
 ) -> impl IntoResponse {
     if let Err(err) = user_register_dto.validate() {
-        return (StatusCode::BAD_REQUEST, err.to_res());
+        return Response::builder()
+            .status(StatusCode::BAD_REQUEST)
+            .body(err.to_json_string())
+            .unwrap();
     }
 
     let UserRegisterDto { password, email } = user_register_dto;
@@ -28,17 +29,21 @@ async fn register(
         .check_user_exists_by_email(email.clone())
         .await
     {
-        return (StatusCode::BAD_REQUEST, "User already exists".to_res());
+        return Response::builder()
+            .status(StatusCode::BAD_REQUEST)
+            .body("User already exists".to_json_string())
+            .unwrap();
     }
 
     let hashed_password = match app.password_service.hash(password) {
         Ok(hashed_password) => hashed_password,
         Err(error_message) => {
             error!("Internal password hash error: {error_message}");
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Internal Server error".to_res(),
-            );
+
+            return Response::builder()
+                .status(StatusCode::INTERNAL_SERVER_ERROR)
+                .body("Internal Server error".to_json_string())
+                .unwrap();
         }
     };
 
@@ -48,7 +53,14 @@ async fn register(
         .await
     {
         Ok(user) => user,
-        Err(_) => return (StatusCode::BAD_REQUEST, "Cant create new user".to_res()),
+        Err(error_message) => {
+            error!("Internal user creating error: {error_message}");
+
+            return Response::builder()
+                .status(StatusCode::INTERNAL_SERVER_ERROR)
+                .body("Cant create new user".to_json_string())
+                .unwrap();
+        }
     };
 
     #[rustfmt::skip]
@@ -59,17 +71,19 @@ async fn register(
         Ok(token) => token,
         Err(error_message) => {
             error!("Internal jwt encode error: {error_message}");
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "Internal Server error".to_res(),
-            );
+
+            return Response::builder()
+                .status(StatusCode::INTERNAL_SERVER_ERROR)
+                .body("Internal Server error".to_json_string())
+                .unwrap();
         }
     };
 
-    // TODO improve with cookie service
-    cookies.add(Cookie::new(JWT_COOKIE_NAME, token));
-
-    (StatusCode::CREATED, UserDto::from_user(user).to_res())
+    Response::builder()
+        .status(StatusCode::CREATED)
+        .header(AUTHORIZATION, format!("Bearer {token}"))
+        .body(UserDto::from_user(user).to_json_string())
+        .unwrap()
 }
 
 async fn login() -> impl IntoResponse {}

@@ -16,7 +16,6 @@ use crate::web::routers::todo::build_todo_router;
 use axum::Router;
 use log::info;
 use tokio::net::TcpListener;
-use tower_cookies::CookieManagerLayer;
 use tower_http::trace::TraceLayer;
 
 #[tokio::main]
@@ -32,7 +31,6 @@ async fn main() {
     let router = Router::new()
         .nest("/api/v1/auth", build_auth_router(app_state.clone()))
         .nest("/api/v1/todos", build_todo_router(app_state.clone()))
-        .layer(CookieManagerLayer::new())
         .layer(TraceLayer::new_for_http());
 
     let address = "0.0.0.0:3000";
