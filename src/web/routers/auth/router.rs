@@ -1,4 +1,4 @@
-use super::dtos::{UserDto, UserRegisterDto};
+use super::dtos::{UserAuthDto, UserDto};
 use crate::entities::user::Role;
 use crate::web::shared::AppState;
 use crate::web::shared::traits::{ToJsonString, Validate};
@@ -13,16 +13,16 @@ use log::error;
 #[axum::debug_handler]
 async fn register(
     State(app): State<AppState>,
-    Json(user_register_dto): Json<UserRegisterDto>,
+    Json(user_auth_dto): Json<UserAuthDto>,
 ) -> impl IntoResponse {
-    if let Err(err) = user_register_dto.validate() {
+    if let Err(err) = user_auth_dto.validate() {
         return Response::builder()
             .status(StatusCode::BAD_REQUEST)
             .body(err.to_json_string())
             .unwrap();
     }
 
-    let UserRegisterDto { password, email } = user_register_dto;
+    let UserAuthDto { password, email } = user_auth_dto;
 
     if app
         .user_repo
@@ -66,7 +66,7 @@ async fn register(
     #[rustfmt::skip]
     let token = match app
         .jwt_service
-        .encode(user.id.clone(), user.email.clone(), user.role.to_string())
+        .encode(user.id, user.email.clone(), user.role.to_string())
     {
         Ok(token) => token,
         Err(error_message) => {
@@ -86,14 +86,72 @@ async fn register(
         .unwrap()
 }
 
-async fn login() -> impl IntoResponse {}
+async fn login(
+    State(app): State<AppState>,
+    Json(user_auth_dto): Json<UserAuthDto>,
+) -> impl IntoResponse {
+    if let Err(err) = user_auth_dto.validate() {
+        return Response::builder()
+            .status(StatusCode::BAD_REQUEST)
+            .body(err.to_json_string())
+            .unwrap();
+    }
 
-async fn logout() -> impl IntoResponse {}
+    let UserAuthDto { password, email } = user_auth_dto;
+
+    let user = match app.user_repo.get_user_by_email(email.clone()).await {
+        Ok(user) => user,
+        Err(_) => {
+            return Response::builder()
+                .status(StatusCode::NOT_FOUND)
+                .body("User or password is incorrect".to_json_string())
+                .unwrap();
+        }
+    };
+
+    let db_password = match app.user_repo.get_password_by_email(email).await {
+        Ok(password) => password,
+        Err(_) => {
+            return Response::builder()
+                .status(StatusCode::NOT_FOUND)
+                .body("User or password is incorrect".to_json_string())
+                .unwrap();
+        }
+    };
+
+    if !app.password_service.verify_password(password, db_password) {
+        return Response::builder()
+            .status(StatusCode::NOT_FOUND)
+            .body("User or password is incorrect".to_json_string())
+            .unwrap();
+    }
+
+    #[rustfmt::skip]
+    let token = match app
+        .jwt_service
+        .encode(user.id, user.email.clone(), user.role.to_string())
+    {
+        Ok(token) => token,
+        Err(error_message) => {
+            error!("Internal jwt encode error: {error_message}");
+
+            return Response::builder()
+                .status(StatusCode::INTERNAL_SERVER_ERROR)
+                .body("Internal Server error".to_json_string())
+                .unwrap();
+        }
+    };
+
+    Response::builder()
+        .status(StatusCode::CREATED)
+        .header(AUTHORIZATION, format!("Bearer {token}"))
+        .body(UserDto::from_user(user).to_json_string())
+        .unwrap()
+}
 
 pub fn build_auth_router(app_state: AppState) -> Router {
     Router::new()
         .route("/register", post(register))
         .route("/login", post(login))
-        .route("/logout", post(logout))
         .with_state(app_state)
 }

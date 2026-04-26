@@ -89,6 +89,17 @@ impl AbstractUserRepo for UserRepo {
         .map_err(|err| err.to_string())
     }
 
+    async fn get_user_by_email(&self, email: String) -> Result<User, ErrorMessage> {
+        sqlx::query_as::<_, DbUser>(
+            "select id, email, role, create_date from users where email = $1 limit 1",
+        )
+        .bind(email)
+        .fetch_one(&self.db_pool)
+        .await
+        .and_then(|db_user| Ok(db_user.to_user()))
+        .map_err(|err| err.to_string())
+    }
+
     async fn update_user_email_by_id(
         &self,
         id: i64,
@@ -132,5 +143,13 @@ impl AbstractUserRepo for UserRepo {
             .fetch_one(&self.db_pool)
             .await
             .unwrap_or(false)
+    }
+
+    async fn get_password_by_email(&self, email: String) -> Result<String, String> {
+        sqlx::query_scalar::<_, String>("select email from users where email = $1 limit 1")
+            .bind(email)
+            .fetch_one(&self.db_pool)
+            .await
+            .map_err(|err| err.to_string())
     }
 }

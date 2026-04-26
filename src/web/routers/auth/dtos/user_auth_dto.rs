@@ -2,12 +2,12 @@ use crate::web::shared::traits::Validate;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
-pub struct UserRegisterDto {
+pub struct UserAuthDto {
     pub email: String,
     pub password: String,
 }
 
-impl Validate for UserRegisterDto {
+impl Validate for UserAuthDto {
     type Error = String;
 
     fn validate(&self) -> Result<(), Self::Error> {
