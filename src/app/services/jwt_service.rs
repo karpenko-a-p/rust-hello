@@ -5,6 +5,7 @@ pub enum JwtError {
     Expired,
 }
 
+#[derive(Clone)]
 pub struct JwtClaims {
     pub id: i64,
     pub email: String,

@@ -1,4 +1,5 @@
 use super::dtos::{TodoCreateDto, TodoResponseDto};
+use crate::web::middlewares::require_auth;
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
 use crate::web::shared::traits::ToJsonRes;
@@ -7,7 +8,7 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
-use axum::{Json, Router, extract::Path};
+use axum::{Json, Router, extract::Path, middleware};
 
 async fn create_todo(
     State(app): State<AppState>,
@@ -61,9 +62,11 @@ async fn delete_todo_by_id(
     }
 }
 
+#[rustfmt::skip]
 pub fn build_todo_router(app_state: AppState) -> Router {
     Router::new()
         .route("/", post(create_todo))
         .route("/{id}", get(get_todo_by_id).delete(delete_todo_by_id))
+        .layer(middleware::from_fn_with_state(app_state.clone(), require_auth))
         .with_state(app_state)
 }
