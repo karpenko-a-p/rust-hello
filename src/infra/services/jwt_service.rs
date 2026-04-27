@@ -1,5 +1,6 @@
 use crate::app::services::jwt_service::{JwtClaims, JwtError, JwtService as AbstractJwtService};
 use crate::app::shared::error_message::ErrorMessage;
+use crate::entities::user::Role;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
@@ -27,7 +28,7 @@ struct JwtEncodeClaims {
 }
 
 impl AbstractJwtService for JwtService {
-    fn encode(&self, id: i64, email: String, role: String) -> Result<String, ErrorMessage> {
+    fn encode(&self, id: i64, email: String, role: Role) -> Result<String, ErrorMessage> {
         let exp = (Utc::now() + Duration::hours(self.jwt_token_life_time_hours as i64)).timestamp()
             as usize;
 
@@ -36,7 +37,7 @@ impl AbstractJwtService for JwtService {
             &JwtEncodeClaims {
                 id,
                 email,
-                role,
+                role: role.to_string(),
                 exp,
             },
             &EncodingKey::from_secret(self.jwt_secret.as_ref()),
@@ -59,7 +60,10 @@ impl AbstractJwtService for JwtService {
         Ok(JwtClaims {
             id: token_payload.claims.id,
             email: token_payload.claims.email,
-            role: token_payload.claims.role,
+            role: match token_payload.claims.role.as_str() {
+                "Admin" => Role::Admin,
+                _ => Role::User,
+            },
             exp: token_payload.claims.exp,
         })
     }

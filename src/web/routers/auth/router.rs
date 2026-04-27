@@ -66,7 +66,7 @@ async fn register(
     #[rustfmt::skip]
     let token = match app
         .jwt_service
-        .encode(user.id, user.email.clone(), user.role.to_string())
+        .encode(user.id, user.email.clone(), user.role.clone())
     {
         Ok(token) => token,
         Err(error_message) => {
@@ -129,7 +129,7 @@ async fn login(
     #[rustfmt::skip]
     let token = match app
         .jwt_service
-        .encode(user.id, user.email.clone(), user.role.to_string())
+        .encode(user.id, user.email.clone(), user.role.clone())
     {
         Ok(token) => token,
         Err(error_message) => {

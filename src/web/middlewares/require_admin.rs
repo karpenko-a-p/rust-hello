@@ -25,7 +25,7 @@ pub async fn require_admin(
         }
     };
 
-    if jwt_claims.role != Role::Admin.to_string() {
+    if !matches!(jwt_claims.role, Role::Admin) {
         return Err((
             StatusCode::FORBIDDEN,
             ErrorDto::message("No access".to_string()).to_json_res(),

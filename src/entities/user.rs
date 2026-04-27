@@ -1,5 +1,6 @@
 use chrono::NaiveDateTime;
 
+#[derive(Clone)]
 pub enum Role {
     Admin,
     User,
