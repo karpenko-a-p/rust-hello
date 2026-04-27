@@ -1,35 +1,28 @@
+use super::shared::parse_jwt_token::parse_jwt_token;
 use crate::web::shared::AppState;
+use crate::web::shared::dtos::ErrorDto;
+use crate::web::shared::traits::ToJsonRes;
 use axum::extract::{Request, State};
-use axum::http::{StatusCode, header};
+use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::IntoResponse;
 
-#[rustfmt::skip]
-fn unauthorized_err_response() -> impl IntoResponse {
-    (StatusCode::UNAUTHORIZED, "Invalid authorization token".into_response())
-}
-
 pub async fn require_auth(
     State(app): State<AppState>,
-    mut req: Request,
+    req: Request,
     next: Next,
 ) -> impl IntoResponse {
     let (mut parts, body) = req.into_parts();
 
-    let token = parts
-        .headers
-        .get(header::AUTHORIZATION)
-        .and_then(|val| val.to_str().ok())
-        .ok_or(unauthorized_err_response())?;
-
-    if token.starts_with("Bearer ") {
-        return Err(unauthorized_err_response());
-    }
-
-    let jwt_claims = app
-        .jwt_service
-        .decode(token[7..].to_string())
-        .map_err(|_| unauthorized_err_response())?;
+    let jwt_claims = match parse_jwt_token(&parts, app) {
+        Ok(claims) => claims,
+        Err(_) => {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                ErrorDto::message("Invalid authorization token".to_string()).to_json_res(),
+            ));
+        }
+    };
 
     parts.extensions.insert(jwt_claims);
 
