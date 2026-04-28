@@ -143,7 +143,7 @@ async fn login(
     };
 
     Response::builder()
-        .status(StatusCode::CREATED)
+        .status(StatusCode::OK)
         .header(AUTHORIZATION, format!("Bearer {token}"))
         .body(UserDto::from_user(user).to_json_string())
         .unwrap()

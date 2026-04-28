@@ -146,7 +146,7 @@ impl AbstractUserRepo for UserRepo {
     }
 
     async fn get_password_by_email(&self, email: String) -> Result<String, String> {
-        sqlx::query_scalar::<_, String>("select email from users where email = $1 limit 1")
+        sqlx::query_scalar::<_, String>("select password from users where email = $1 limit 1")
             .bind(email)
             .fetch_one(&self.db_pool)
             .await

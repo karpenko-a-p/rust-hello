@@ -11,6 +11,7 @@ create table if not exists users
 
 create table if not exists todos
 (
-    id      bigserial primary key,
-    message text check (length(message) <= 1000)
+    id       bigserial primary key,
+    owner_id bigint not null references users (id) on delete cascade,
+    message  text check (length(message) <= 1000)
 );

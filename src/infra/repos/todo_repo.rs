@@ -17,6 +17,7 @@ impl TodoRepo {
 #[derive(FromRow)]
 struct DbTodo {
     id: i64,
+    owner_id: i64,
     message: String,
 }
 
@@ -24,6 +25,7 @@ impl DbTodo {
     fn map_to_model(&self) -> Todo {
         Todo {
             id: self.id,
+            owner_id: self.owner_id,
             message: self.message.clone(),
         }
     }
@@ -31,13 +33,15 @@ impl DbTodo {
 
 #[async_trait]
 impl AbstractTodoRepo for TodoRepo {
-    async fn create_todo(&self, message: String) -> Result<Todo, ErrorMessage> {
-        let db_todo =
-            sqlx::query_as::<_, DbTodo>("insert into todos (message) values ($1) returning *")
-                .bind(message)
-                .fetch_one(&self.db_pool)
-                .await
-                .map_err(|db_err| db_err.to_string())?;
+    async fn create_todo(&self, owner_id: i64, message: String) -> Result<Todo, ErrorMessage> {
+        let db_todo = sqlx::query_as::<_, DbTodo>(
+            "insert into todos (message, owner_id) values ($1, $2) returning *",
+        )
+        .bind(message)
+        .bind(owner_id)
+        .fetch_one(&self.db_pool)
+        .await
+        .map_err(|db_err| db_err.to_string())?;
 
         Ok(db_todo.map_to_model())
     }
@@ -59,5 +63,13 @@ impl AbstractTodoRepo for TodoRepo {
             .map_err(|db_err| db_err.to_string())?;
 
         Ok(())
+    }
+
+    async fn get_todo_owner_id(&self, id: i64) -> Result<i64, ErrorMessage> {
+        sqlx::query_scalar("select owner_id from todos where id = $1")
+            .bind(id)
+            .fetch_one(&self.db_pool)
+            .await
+            .map_err(|db_err| db_err.to_string())
     }
 }
