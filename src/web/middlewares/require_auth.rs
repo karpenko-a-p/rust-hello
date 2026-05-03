@@ -1,28 +1,19 @@
 use super::shared::parse_jwt_token::parse_jwt_token;
 use crate::web::shared::AppState;
-use crate::web::shared::dtos::ErrorDto;
-use crate::web::shared::traits::ToJsonRes;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 
 pub async fn require_auth(
     State(app): State<AppState>,
     req: Request,
     next: Next,
-) -> impl IntoResponse {
+) -> Result<Response, Response> {
     let (mut parts, body) = req.into_parts();
 
-    let jwt_claims = match parse_jwt_token(&parts, app) {
-        Ok(claims) => claims,
-        Err(_) => {
-            return Err((
-                StatusCode::UNAUTHORIZED,
-                ErrorDto::message("Invalid authorization token".to_string()).to_json_res(),
-            ));
-        }
-    };
+    let jwt_claims =
+        parse_jwt_token(&parts, app).map_err(|_| StatusCode::UNAUTHORIZED.into_response())?;
 
     parts.extensions.insert(jwt_claims);
 
