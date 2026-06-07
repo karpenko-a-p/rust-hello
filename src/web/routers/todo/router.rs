@@ -3,101 +3,70 @@ use crate::app::services::jwt_service::JwtClaims;
 use crate::web::middlewares::require_auth;
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
-use crate::web::shared::traits::ToJsonRes;
+use crate::web::shared::traits::ToJsonString;
 use crate::web::shared::traits::Validate;
+use crate::web::shared::utils::JsonResponse;
 use axum::extract::State;
-use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router, extract::Path, middleware};
 
 async fn create_todo(
-    State(app): State<AppState>,
+    State(AppState { todo_repo, .. }): State<AppState>,
     Extension(jwt_claims): Extension<JwtClaims>,
     Json(query_dto): Json<TodoCreateDto>,
 ) -> impl IntoResponse {
-    if let Err(error_message) = query_dto.validate() {
-        return (
-            StatusCode::BAD_REQUEST,
-            ErrorDto::message(error_message).to_json_res(),
-        );
+    if let Err(err) = query_dto.validate() {
+        return Err(JsonResponse::BadRequest(err));
     }
 
-    match app
-        .todo_repo
+    todo_repo
         .create_todo(jwt_claims.id, query_dto.message)
         .await
-    {
-        Ok(todo) => {
-            let response_dto = TodoResponseDto::map_from_model(todo);
-            (StatusCode::CREATED, response_dto.to_json_res())
-        }
-        Err(error_message) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            ErrorDto::message(error_message).to_json_res(),
-        ),
-    }
+        .map(|todo| Ok(JsonResponse::Created(TodoResponseDto::map_from_model(todo))))
+        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::message(err).to_json_string()))?
 }
 
 async fn get_todo_by_id(
     Path(todo_id): Path<i64>,
-    State(app): State<AppState>,
+    State(AppState { todo_repo, .. }): State<AppState>,
     Extension(jwt_claims): Extension<JwtClaims>,
 ) -> impl IntoResponse {
-    let todo = match app.todo_repo.get_todo_by_id(todo_id).await {
-        Ok(todo) => todo,
-        Err(error_message) => {
-            return (
-                StatusCode::NOT_FOUND,
-                ErrorDto::message(error_message).to_json_res(),
-            );
-        }
-    };
+    let todo = todo_repo
+        .get_todo_by_id(todo_id)
+        .await
+        .map_err(|err| JsonResponse::NotFound(ErrorDto::message(err).to_json_string()))?;
 
     if todo.owner_id != jwt_claims.id {
-        return (
-            StatusCode::FORBIDDEN,
-            ErrorDto::message("You dont have access".to_string()).to_json_res(),
-        );
+        return Err(JsonResponse::Forbidden("You dont have access".to_string()));
     }
 
-    let response_dto = TodoResponseDto::map_from_model(todo);
-
-    (StatusCode::OK, response_dto.to_json_res())
+    Ok(JsonResponse::Ok(TodoResponseDto::map_from_model(todo)))
 }
 
 async fn delete_todo_by_id(
     Path(todo_id): Path<i64>,
-    State(app): State<AppState>,
+    State(AppState { todo_repo, .. }): State<AppState>,
     Extension(jwt_claims): Extension<JwtClaims>,
 ) -> impl IntoResponse {
-    let owner_id = match app.todo_repo.get_todo_owner_id(todo_id).await {
-        Ok(id) => id,
-        Err(_) => {
-            return (
-                StatusCode::NOT_FOUND,
-                ErrorDto::message("Todo not found".to_string()).to_json_res(),
-            );
-        }
-    };
+    let owner_id = todo_repo.get_todo_owner_id(todo_id).await.map_err(|_| {
+        let error_dto = ErrorDto::message("Todo not found".to_string());
+        JsonResponse::NotFound(error_dto)
+    })?;
 
     if owner_id != jwt_claims.id {
-        return (
-            StatusCode::FORBIDDEN,
-            ErrorDto::message("You dont have access".to_string()).to_json_res(),
-        );
+        let error_dto = ErrorDto::message("You dont have access".to_string());
+        return Err(JsonResponse::NotFound(error_dto));
     }
 
-    match app.todo_repo.delete_todo_by_id(todo_id.clone()).await {
-        Ok(_) => (
-            StatusCode::OK,
-            format!("todo with id {} deleted", todo_id).to_json_res(),
-        ),
-        Err(error_message) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            ErrorDto::message(error_message).to_json_res(),
-        ),
-    }
+    todo_repo
+        .delete_todo_by_id(todo_id.clone())
+        .await
+        .map(|_| {
+            let message = format!("todo with id {} deleted", todo_id);
+            Ok(JsonResponse::Ok(message))
+        })
+        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::message(err)))?
 }
 
 #[rustfmt::skip]

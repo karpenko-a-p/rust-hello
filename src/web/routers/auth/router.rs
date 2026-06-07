@@ -1,89 +1,59 @@
 use super::dtos::{UserAuthDto, UserDto};
 use crate::entities::user::Role;
 use crate::web::shared::AppState;
-use crate::web::shared::traits::{ToJsonString, Validate};
+use crate::web::shared::traits::Validate;
+use crate::web::shared::utils::JsonResponse;
 use axum::extract::State;
 use axum::http::header::AUTHORIZATION;
-use axum::http::{Response, StatusCode};
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
 use log::error;
 
-#[axum::debug_handler]
 async fn register(
-    State(app): State<AppState>,
+    State(AppState {
+        user_repo,
+        password_service,
+        jwt_service,
+        ..
+    }): State<AppState>,
     Json(user_auth_dto): Json<UserAuthDto>,
 ) -> impl IntoResponse {
     if let Err(err) = user_auth_dto.validate() {
-        return Response::builder()
-            .status(StatusCode::BAD_REQUEST)
-            .body(err.to_json_string())
-            .unwrap();
+        return Err(JsonResponse::BadRequest(err));
     }
 
     let UserAuthDto { password, email } = user_auth_dto;
 
-    if app
-        .user_repo
-        .check_user_exists_by_email(email.clone())
-        .await
-    {
-        return Response::builder()
-            .status(StatusCode::BAD_REQUEST)
-            .body("User already exists".to_json_string())
-            .unwrap();
+    if user_repo.check_user_exists_by_email(email.clone()).await {
+        return Err(JsonResponse::BadRequest("User already exists".to_string()));
     }
 
-    let hashed_password = match app.password_service.hash(password) {
-        Ok(hashed_password) => hashed_password,
-        Err(error_message) => {
-            error!("Internal password hash error: {error_message}");
+    let hashed_password = password_service.hash(password).map_err(|err| {
+        error!("Internal password hash error: {err}");
+        JsonResponse::InternalServerError("Internal Server error".to_string())
+    })?;
 
-            return Response::builder()
-                .status(StatusCode::INTERNAL_SERVER_ERROR)
-                .body("Internal Server error".to_json_string())
-                .unwrap();
-        }
-    };
-
-    let user = match app
-        .user_repo
+    let user = user_repo
         .create_user(email, hashed_password, Role::User)
         .await
-    {
-        Ok(user) => user,
-        Err(error_message) => {
-            error!("Internal user creating error: {error_message}");
+        .map_err(|err| {
+            error!("Internal user creating error: {err}");
+            JsonResponse::InternalServerError("Cant create new user".to_string())
+        })?;
 
-            return Response::builder()
-                .status(StatusCode::INTERNAL_SERVER_ERROR)
-                .body("Cant create new user".to_json_string())
-                .unwrap();
-        }
-    };
-
-    #[rustfmt::skip]
-    let token = match app
-        .jwt_service
+    let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.clone())
-    {
-        Ok(token) => token,
-        Err(error_message) => {
-            error!("Internal jwt encode error: {error_message}");
+        .map_err(|err| {
+            error!("Internal jwt encode error: {err}");
+            JsonResponse::InternalServerError("Internal Server error".to_string())
+        })?;
 
-            return Response::builder()
-                .status(StatusCode::INTERNAL_SERVER_ERROR)
-                .body("Internal Server error".to_json_string())
-                .unwrap();
-        }
-    };
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, format!("Bearer {token}").parse().unwrap());
 
-    Response::builder()
-        .status(StatusCode::CREATED)
-        .header(AUTHORIZATION, format!("Bearer {token}"))
-        .body(UserDto::from_user(user).to_json_string())
-        .unwrap()
+    Ok((StatusCode::CREATED, headers, Json(UserDto::from_user(user))))
 }
 
 async fn login(
@@ -91,62 +61,41 @@ async fn login(
     Json(user_auth_dto): Json<UserAuthDto>,
 ) -> impl IntoResponse {
     if let Err(err) = user_auth_dto.validate() {
-        return Response::builder()
-            .status(StatusCode::BAD_REQUEST)
-            .body(err.to_json_string())
-            .unwrap();
+        return Err(JsonResponse::BadRequest(err));
     }
 
     let UserAuthDto { password, email } = user_auth_dto;
 
-    let user = match app.user_repo.get_user_by_email(email.clone()).await {
-        Ok(user) => user,
-        Err(_) => {
-            return Response::builder()
-                .status(StatusCode::NOT_FOUND)
-                .body("User or password is incorrect".to_json_string())
-                .unwrap();
-        }
-    };
+    let user = app
+        .user_repo
+        .get_user_by_email(email.clone())
+        .await
+        .map_err(|_| JsonResponse::NotFound("User or password is incorrect".to_string()))?;
 
-    let db_password = match app.user_repo.get_password_by_email(email).await {
-        Ok(password) => password,
-        Err(_) => {
-            return Response::builder()
-                .status(StatusCode::NOT_FOUND)
-                .body("User or password is incorrect".to_json_string())
-                .unwrap();
-        }
-    };
+    let db_password = app
+        .user_repo
+        .get_password_by_email(email)
+        .await
+        .map_err(|_| JsonResponse::NotFound("User or password is incorrect".to_string()))?;
 
     if !app.password_service.verify_password(password, db_password) {
-        return Response::builder()
-            .status(StatusCode::NOT_FOUND)
-            .body("User or password is incorrect".to_json_string())
-            .unwrap();
+        return Err(JsonResponse::NotFound(
+            "User or password is incorrect".to_string(),
+        ));
     }
 
-    #[rustfmt::skip]
-    let token = match app
+    let token = app
         .jwt_service
         .encode(user.id, user.email.clone(), user.role.clone())
-    {
-        Ok(token) => token,
-        Err(error_message) => {
-            error!("Internal jwt encode error: {error_message}");
+        .map_err(|err| {
+            error!("Internal jwt encode error: {err}");
+            JsonResponse::InternalServerError("Internal Server error".to_string())
+        })?;
 
-            return Response::builder()
-                .status(StatusCode::INTERNAL_SERVER_ERROR)
-                .body("Internal Server error".to_json_string())
-                .unwrap();
-        }
-    };
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, format!("Bearer {token}").parse().unwrap());
 
-    Response::builder()
-        .status(StatusCode::OK)
-        .header(AUTHORIZATION, format!("Bearer {token}"))
-        .body(UserDto::from_user(user).to_json_string())
-        .unwrap()
+    Ok((StatusCode::OK, headers, Json(UserDto::from_user(user))))
 }
 
 pub fn build_auth_router(app_state: AppState) -> Router {
