@@ -3,17 +3,16 @@ use crate::web::shared::AppState;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 
 pub async fn require_auth(
     State(app): State<AppState>,
     req: Request,
     next: Next,
-) -> Result<Response, Response> {
+) -> Result<Response, StatusCode> {
     let (mut parts, body) = req.into_parts();
 
-    let jwt_claims =
-        parse_jwt_token(&parts, app).map_err(|_| StatusCode::UNAUTHORIZED.into_response())?;
+    let jwt_claims = parse_jwt_token(&parts, app).map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     parts.extensions.insert(jwt_claims);
 

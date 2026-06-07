@@ -3,7 +3,7 @@ use crate::app::services::jwt_service::JwtClaims;
 use crate::web::middlewares::require_auth;
 use crate::web::shared::AppState;
 use crate::web::shared::dtos::ErrorDto;
-use crate::web::shared::traits::ToJsonString;
+use crate::web::shared::traits::JsonSerialize;
 use crate::web::shared::traits::Validate;
 use crate::web::shared::utils::JsonResponse;
 use axum::extract::State;
@@ -24,7 +24,7 @@ async fn create_todo(
         .create_todo(jwt_claims.id, query_dto.message)
         .await
         .map(|todo| Ok(JsonResponse::Created(TodoResponseDto::map_from_model(todo))))
-        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::message(err).to_json_string()))?
+        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::from_message(err).serialize()))?
 }
 
 async fn get_todo_by_id(
@@ -35,7 +35,7 @@ async fn get_todo_by_id(
     let todo = todo_repo
         .get_todo_by_id(todo_id)
         .await
-        .map_err(|err| JsonResponse::NotFound(ErrorDto::message(err).to_json_string()))?;
+        .map_err(|err| JsonResponse::NotFound(ErrorDto::from_message(err).serialize()))?;
 
     if todo.owner_id != jwt_claims.id {
         return Err(JsonResponse::Forbidden("You dont have access".to_string()));
@@ -50,12 +50,12 @@ async fn delete_todo_by_id(
     Extension(jwt_claims): Extension<JwtClaims>,
 ) -> impl IntoResponse {
     let owner_id = todo_repo.get_todo_owner_id(todo_id).await.map_err(|_| {
-        let error_dto = ErrorDto::message("Todo not found".to_string());
+        let error_dto = ErrorDto::from_message("Todo not found".to_string());
         JsonResponse::NotFound(error_dto)
     })?;
 
     if owner_id != jwt_claims.id {
-        let error_dto = ErrorDto::message("You dont have access".to_string());
+        let error_dto = ErrorDto::from_message("You dont have access".to_string());
         return Err(JsonResponse::NotFound(error_dto));
     }
 
@@ -66,7 +66,7 @@ async fn delete_todo_by_id(
             let message = format!("todo with id {} deleted", todo_id);
             Ok(JsonResponse::Ok(message))
         })
-        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::message(err)))?
+        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::from_message(err)))?
 }
 
 #[rustfmt::skip]

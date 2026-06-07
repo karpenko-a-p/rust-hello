@@ -13,7 +13,7 @@ impl<T> ErrorDto<T> {
 }
 
 impl ErrorDto<()> {
-    pub fn message(message: String) -> Self {
+    pub fn from_message(message: String) -> Self {
         ErrorDto::new(message, None)
     }
 }
