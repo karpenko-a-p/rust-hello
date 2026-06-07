@@ -4,12 +4,14 @@ mod infra;
 mod setup_app_state;
 mod setup_config;
 mod setup_db;
+mod setup_shutdown_signal;
 mod setup_tracing;
 mod web;
 
 use crate::setup_app_state::setup_app_state;
 use crate::setup_config::setup_config;
 use crate::setup_db::setup_db;
+use crate::setup_shutdown_signal::setup_shutdown_signal;
 use crate::setup_tracing::setup_tracing;
 use crate::web::routers::auth::build_auth_router;
 use crate::web::routers::todo::build_todo_router;
@@ -42,6 +44,9 @@ async fn main() {
     info!("Listening on {address}");
 
     axum::serve(listener, router)
+        .with_graceful_shutdown(setup_shutdown_signal())
         .await
         .expect("Can't start server");
+
+    info!("Application stopped");
 }

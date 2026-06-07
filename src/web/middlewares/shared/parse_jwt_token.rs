@@ -9,6 +9,8 @@ pub enum JwtParseError {
     ParsingError,
 }
 
+const BEARER_PREFIX: &str = "Bearer ";
+
 pub fn parse_jwt_token(parts: &Parts, app: AppState) -> Result<JwtClaims, JwtParseError> {
     let token = parts
         .headers
@@ -16,7 +18,7 @@ pub fn parse_jwt_token(parts: &Parts, app: AppState) -> Result<JwtClaims, JwtPar
         .and_then(|val| val.to_str().ok())
         .ok_or(JwtParseError::HeaderNotFound)?;
 
-    if !token.starts_with("Bearer ") {
+    if !token.starts_with(BEARER_PREFIX) {
         return Err(JwtParseError::InvalidTokenType);
     }
 
