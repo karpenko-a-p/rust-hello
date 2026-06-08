@@ -2,6 +2,7 @@ mod app;
 mod entities;
 mod infra;
 mod setup_app_state;
+mod setup_cache;
 mod setup_config;
 mod setup_db;
 mod setup_shutdown_signal;
@@ -9,6 +10,7 @@ mod setup_tracing;
 mod web;
 
 use crate::setup_app_state::setup_app_state;
+use crate::setup_cache::setup_cache;
 use crate::setup_config::setup_config;
 use crate::setup_db::setup_db;
 use crate::setup_shutdown_signal::setup_shutdown_signal;
@@ -28,7 +30,14 @@ async fn main() {
 
     let db_pool = setup_db(config.database_url).await;
 
-    let app_state = setup_app_state(db_pool, config.jwt_secret, config.jwt_token_life_time_hours);
+    let redis = setup_cache(config.cache_url).await;
+
+    let app_state = setup_app_state(
+        db_pool,
+        redis,
+        config.jwt_secret,
+        config.jwt_token_life_time_hours,
+    );
 
     let router = Router::new()
         .nest("/api/v1/auth", build_auth_router(app_state.clone()))

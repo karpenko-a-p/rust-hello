@@ -2,15 +2,17 @@ use crate::app::repos::todo_repo::TodoRepo as AbstractTodoRepo;
 use crate::app::shared::error_message::ErrorMessage;
 use crate::entities::todo::Todo;
 use async_trait::async_trait;
+use redis::aio::ConnectionManager;
 use sqlx::{FromRow, PgPool};
 
 pub struct TodoRepo {
     db_pool: PgPool,
+    redis: ConnectionManager,
 }
 
 impl TodoRepo {
-    pub fn new(db_pool: PgPool) -> TodoRepo {
-        TodoRepo { db_pool }
+    pub fn new(db_pool: PgPool, redis: ConnectionManager) -> TodoRepo {
+        TodoRepo { db_pool, redis }
     }
 }
 

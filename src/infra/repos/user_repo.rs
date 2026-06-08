@@ -3,15 +3,17 @@ use crate::app::shared::error_message::ErrorMessage;
 use crate::entities::user::{Role, User};
 use async_trait::async_trait;
 use chrono::NaiveDateTime;
+use redis::aio::ConnectionManager;
 use sqlx::PgPool;
 
 pub struct UserRepo {
     db_pool: PgPool,
+    redis: ConnectionManager,
 }
 
 impl UserRepo {
-    pub fn new(db_pool: PgPool) -> Self {
-        Self { db_pool }
+    pub fn new(db_pool: PgPool, redis: ConnectionManager) -> Self {
+        Self { db_pool, redis }
     }
 }
 

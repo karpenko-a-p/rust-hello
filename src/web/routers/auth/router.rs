@@ -57,7 +57,12 @@ async fn register(
 }
 
 async fn login(
-    State(app): State<AppState>,
+    State(AppState {
+        user_repo,
+        password_service,
+        jwt_service,
+        ..
+    }): State<AppState>,
     Json(user_auth_dto): Json<UserAuthDto>,
 ) -> impl IntoResponse {
     if let Err(err) = user_auth_dto.validate() {
@@ -66,26 +71,23 @@ async fn login(
 
     let UserAuthDto { password, email } = user_auth_dto;
 
-    let user = app
-        .user_repo
+    let user = user_repo
         .get_user_by_email(email.clone())
         .await
         .map_err(|_| JsonResponse::NotFound("User or password is incorrect".to_string()))?;
 
-    let db_password = app
-        .user_repo
+    let db_password = user_repo
         .get_password_by_email(email)
         .await
         .map_err(|_| JsonResponse::NotFound("User or password is incorrect".to_string()))?;
 
-    if !app.password_service.verify_password(password, db_password) {
+    if !password_service.verify_password(password, db_password) {
         return Err(JsonResponse::NotFound(
             "User or password is incorrect".to_string(),
         ));
     }
 
-    let token = app
-        .jwt_service
+    let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.clone())
         .map_err(|err| {
             error!("Internal jwt encode error: {err}");
