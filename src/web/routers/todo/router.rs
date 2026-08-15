@@ -24,7 +24,10 @@ async fn create_todo(
         .create_todo(jwt_claims.id, query_dto.message)
         .await
         .map(|todo| Ok(JsonResponse::Created(TodoResponseDto::map_from_model(todo))))
-        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::from_message(err).serialize()))?
+        .map_err(|_| {
+            let error_dto = ErrorDto::from_message("Cant create todo".to_string()).serialize();
+            JsonResponse::InternalServerError(error_dto)
+        })?
 }
 
 async fn get_todo_by_id(
@@ -32,10 +35,10 @@ async fn get_todo_by_id(
     State(AppState { todo_repo, .. }): State<AppState>,
     Extension(jwt_claims): Extension<JwtClaims>,
 ) -> impl IntoResponse {
-    let todo = todo_repo
-        .get_todo_by_id(todo_id)
-        .await
-        .map_err(|err| JsonResponse::NotFound(ErrorDto::from_message(err).serialize()))?;
+    let todo = todo_repo.get_todo_by_id(todo_id).await.map_err(|_| {
+        let error_dto = ErrorDto::from_message("Cant get todo".to_string()).serialize();
+        JsonResponse::NotFound(error_dto)
+    })?;
 
     if todo.owner_id != jwt_claims.id {
         return Err(JsonResponse::Forbidden("You dont have access".to_string()));
@@ -66,7 +69,10 @@ async fn delete_todo_by_id(
             let message = format!("todo with id {} deleted", todo_id);
             Ok(JsonResponse::Ok(message))
         })
-        .map_err(|err| JsonResponse::InternalServerError(ErrorDto::from_message(err)))?
+        .map_err(|_| {
+            let error_dto = ErrorDto::from_message("Cant delete todo".to_string());
+            JsonResponse::InternalServerError(error_dto)
+        })?
 }
 
 #[rustfmt::skip]
