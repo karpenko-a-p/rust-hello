@@ -1,20 +1,23 @@
-use crate::app::repos::shared::RepoError;
 use crate::app::repos::todo_repo::TodoRepo as AbstractTodoRepo;
 use crate::entities::todo::Todo;
+use crate::infra::repos::cache::Cache;
+use crate::{app::repos::shared::RepoError, infra::repos::cache::CACHE_HOUR};
 use async_trait::async_trait;
-use redis::AsyncCommands;
 use redis::aio::ConnectionManager;
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 
 pub struct TodoRepo {
     db_pool: PgPool,
-    redis: ConnectionManager,
+    cache: Cache,
 }
 
 impl TodoRepo {
     pub fn new(db_pool: PgPool, redis: ConnectionManager) -> TodoRepo {
-        TodoRepo { db_pool, redis }
+        TodoRepo {
+            db_pool,
+            cache: Cache::new(redis),
+        }
     }
 }
 
@@ -50,41 +53,31 @@ impl AbstractTodoRepo for TodoRepo {
         Ok(db_todo.map_to_model())
     }
 
-    async fn get_todo_by_id(&self, id: i64) -> Result<Todo, RepoError> {
-        let mut conn = self.redis.clone();
-
+    async fn get_todo_by_id(&self, id: i64) -> Result<Option<Todo>, RepoError> {
         let cache_key = format!("todo:{}", id);
 
-        let db_todo = conn
-            .get::<_, String>(cache_key.clone())
-            .await
-            .map_err(|err| RepoError::CacheErr(err.to_string()));
+        let db_todo = self.cache.get::<Option<DbTodo>>(&cache_key).await;
 
-        if db_todo.is_ok() {
-            return Ok(serde_json::from_str::<DbTodo>(&db_todo?)
-                .map_err(|err| RepoError::CacheErr(err.to_string()))?
-                .map_to_model());
+        if let Ok(db_todo) = db_todo {
+            return Ok(db_todo.map(|db_todo| db_todo.map_to_model()));
         }
 
         let db_todo = sqlx::query_as::<_, DbTodo>("select * from todos where id = $1 limit 1")
             .bind(id)
-            .fetch_one(&self.db_pool)
+            .fetch_optional(&self.db_pool)
             .await
             .map_err(|err| RepoError::DbErr(err.to_string()))?;
 
         let db_todo_clone = db_todo.clone();
+        let cache = self.cache.clone();
 
         tokio::spawn(async move {
-            let todo_str = serde_json::to_string(&db_todo_clone);
-
-            if todo_str.is_ok() {
-                conn.set_ex::<_, _, ()>(cache_key, todo_str.unwrap(), 60 * 60)
-                    .await
-                    .unwrap();
-            }
+            cache.set(&cache_key, CACHE_HOUR, &db_todo_clone).await.unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "[get_todo_by_id] Не удалось сохранить запись в кэш");
+            });
         });
 
-        Ok(db_todo.map_to_model())
+        Ok(db_todo.map(|db_todo| db_todo.map_to_model()))
     }
 
     async fn delete_todo_by_id(&self, id: i64) -> Result<(), RepoError> {
@@ -93,6 +86,13 @@ impl AbstractTodoRepo for TodoRepo {
             .execute(&self.db_pool)
             .await
             .map_err(|err| RepoError::DbErr(err.to_string()))?;
+
+        self.cache
+            .del(&[format!("todo:{}", id)])
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "[delete_todo_by_id] Не удалось удалить запись из кэша");
+            });
 
         Ok(())
     }

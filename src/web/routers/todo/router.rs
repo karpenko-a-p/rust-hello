@@ -36,9 +36,14 @@ async fn get_todo_by_id(
     Extension(jwt_claims): Extension<JwtClaims>,
 ) -> impl IntoResponse {
     let todo = todo_repo.get_todo_by_id(todo_id).await.map_err(|_| {
-        let error_dto = ErrorDto::from_message("Cant get todo".to_string()).serialize();
-        JsonResponse::NotFound(error_dto)
+        let error_dto = ErrorDto::from_message("Internal error".to_string()).serialize();
+        JsonResponse::InternalServerError(error_dto)
     })?;
+
+    let Some(todo) = todo else {
+        let error_dto = ErrorDto::from_message("Todo not found".to_string()).serialize();
+        return Err(JsonResponse::NotFound(error_dto));
+    };
 
     if todo.owner_id != jwt_claims.id {
         return Err(JsonResponse::Forbidden("You dont have access".to_string()));

@@ -6,7 +6,7 @@ use async_trait::async_trait;
 pub trait UserRepo: Send + Sync {
     async fn create_user(
         &self,
-        email: String,
+        email: String,   
         password: String,
         role: Role,
     ) -> Result<User, ErrorMessage>;

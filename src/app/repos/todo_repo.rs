@@ -6,7 +6,7 @@ use async_trait::async_trait;
 pub trait TodoRepo: Send + Sync {
     async fn create_todo(&self, owner_id: i64, message: String) -> Result<Todo, RepoError>;
 
-    async fn get_todo_by_id(&self, id: i64) -> Result<Todo, RepoError>;
+    async fn get_todo_by_id(&self, id: i64) -> Result<Option<Todo>, RepoError>;
 
     async fn delete_todo_by_id(&self, id: i64) -> Result<(), RepoError>;
 
