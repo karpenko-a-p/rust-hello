@@ -18,7 +18,6 @@ use crate::setup_tracing::setup_tracing;
 use crate::web::routers::auth::build_auth_router;
 use crate::web::routers::todo::build_todo_router;
 use axum::Router;
-use log::info;
 use tokio::net::TcpListener;
 use tower_http::trace::TraceLayer;
 
@@ -50,12 +49,12 @@ async fn main() {
         .await
         .expect(format!("Can't listen adress {address}").as_str());
 
-    info!("Listening on {address}");
+    tracing::info!("Listening on {address}");
 
     axum::serve(listener, router)
         .with_graceful_shutdown(setup_shutdown_signal())
         .await
         .expect("Can't start server");
 
-    info!("Application stopped");
+    tracing::info!("Application stopped");
 }

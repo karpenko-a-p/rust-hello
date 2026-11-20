@@ -9,7 +9,6 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::post;
 use axum::{Json, Router};
-use log::error;
 
 async fn register(
     State(AppState {
@@ -31,7 +30,7 @@ async fn register(
     }
 
     let hashed_password = password_service.hash(password).map_err(|err| {
-        error!("Internal password hash error: {err}");
+        tracing::error!("Internal password hash error: {err}");
         JsonResponse::InternalServerError("Internal Server error".to_string())
     })?;
 
@@ -39,14 +38,14 @@ async fn register(
         .create_user(email, hashed_password, Role::User)
         .await
         .map_err(|err| {
-            error!("Internal user creating error: {err}");
+            tracing::error!("Internal user creating error: {err}");
             JsonResponse::InternalServerError("Cant create new user".to_string())
         })?;
 
     let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.clone())
         .map_err(|err| {
-            error!("Internal jwt encode error: {err}");
+            tracing::error!("Internal jwt encode error: {err}");
             JsonResponse::InternalServerError("Internal Server error".to_string())
         })?;
 
@@ -90,7 +89,7 @@ async fn login(
     let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.clone())
         .map_err(|err| {
-            error!("Internal jwt encode error: {err}");
+            tracing::error!("Internal jwt encode error: {err}");
             JsonResponse::InternalServerError("Internal Server error".to_string())
         })?;
 
