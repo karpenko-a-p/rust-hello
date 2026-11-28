@@ -1,0 +1,66 @@
+use axum::{
+    extract::{FromRequest, Json, Request},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+/// Ошибка валидации
+#[derive(Serialize)]
+pub struct ValidationError {
+    pub field: &'static str,
+    pub msg: String,
+}
+
+/// Массив с ошибками валидаци
+#[derive(Serialize, Default)]
+pub struct ValidationErrors(pub Vec<ValidationError>);
+
+impl Into<Result<(), ValidationErrors>> for ValidationErrors {
+    fn into(self) -> Result<(), ValidationErrors> {
+        // Приведение массива ошибок к результату
+        if self.0.len() > 0 { Err(self) } else { Ok(()) }
+    }
+}
+
+impl ValidationErrors {
+    /// Добавление ошибки в список ошибок
+    pub fn push(&mut self, field: &'static str, msg: String) {
+        self.0.push(ValidationError { field, msg });
+    }
+}
+
+/// Валидация сушности
+pub trait Validate {
+    /// Проверка
+    fn validate(&self) -> Result<(), ValidationErrors>;
+}
+
+impl IntoResponse for ValidationErrors {
+    fn into_response(self) -> Response {
+        // Приведение массива ошибок к формату ответа
+        (StatusCode::BAD_REQUEST, Json(self)).into_response()
+    }
+}
+
+/// Экстрактор для тела запроса с валидацией
+pub struct ValidatedJson<T: DeserializeOwned + Validate>(pub T);
+
+impl<T: DeserializeOwned + Validate, S: Send + Sync> FromRequest<S> for ValidatedJson<T> {
+    type Rejection = Response;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        // Десериализация тела запроса в DTO
+        let Ok(Json(dto)) = Json::<T>::from_request(req, state).await else {
+            return Err(StatusCode::BAD_REQUEST.into_response());
+        };
+
+        // Валидация DTO
+        if let Err(errors) = dto.validate() {
+            return Err(errors.into_response());
+        }
+
+        Ok(ValidatedJson(dto))
+    }
+}

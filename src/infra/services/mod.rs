@@ -1,2 +1,5 @@
-pub mod jwt_service;
-pub mod password_service;
+mod jwt_service;
+mod password_service;
+
+pub use jwt_service::*;
+pub use password_service::*;

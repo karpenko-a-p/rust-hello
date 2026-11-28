@@ -1,70 +1,94 @@
-use crate::app::services::jwt_service::{JwtClaims, JwtError, JwtService as AbstractJwtService};
-use crate::app::shared::error_message::ErrorMessage;
-use crate::entities::user::Role;
 use chrono::{Duration, Utc};
-use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{
+    DecodingKey, EncodingKey, Header, Validation,
+    errors::{Error, ErrorKind},
+};
 use serde::{Deserialize, Serialize};
 
-pub struct JwtService {
+/// Ошибка при работе с токеном
+#[derive(thiserror::Error, Debug)]
+pub enum JwtError {
+    #[error("Внутренняя ошибка при работе с JWT токеном: {0}")]
+    Internal(#[from] Error),
+
+    #[error("Невалидный JWT токен")]
+    Invalid,
+
+    #[error("Истек срок жизни JWT токена")]
+    Expired,
+}
+
+/// Данные токена
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Claims {
+    pub id: i64,
+    pub email: String,
+    pub role: String,
+    pub exp: i64,
+    // pub aud: String,
+    // pub iat: usize,
+    // pub iss: String,
+    // pub nbf: usize,
+    // pub sub: String,
+}
+
+/// Сервис для работы с JWT токенами
+pub trait JwtService: Send + Sync {
+    /// Подпись JWT токена
+    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError>;
+
+    /// Расшифровка JWT токена
+    fn decode(&self, token: &str) -> Result<Claims, JwtError>;
+}
+
+/// реализация сервиса JwtService
+pub struct JwtServiceImpl {
     jwt_secret: String,
     jwt_token_life_time_hours: u8,
 }
 
-impl JwtService {
+impl JwtServiceImpl {
+    /// Создания нового сервиса
     pub fn new(jwt_secret: String, jwt_token_life_time_hours: u8) -> Self {
-        JwtService {
+        Self {
             jwt_secret,
             jwt_token_life_time_hours,
         }
     }
 }
 
-#[derive(Serialize, Deserialize)]
-struct JwtEncodeClaims {
-    id: i64,
-    email: String,
-    role: String,
-    exp: usize,
-}
-
-impl AbstractJwtService for JwtService {
-    fn encode(&self, id: i64, email: String, role: Role) -> Result<String, ErrorMessage> {
-        let exp = (Utc::now() + Duration::hours(self.jwt_token_life_time_hours as i64)).timestamp()
-            as usize;
+impl JwtService for JwtServiceImpl {
+    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError> {
+        let exp = (Utc::now() + Duration::hours(self.jwt_token_life_time_hours as i64)).timestamp();
 
         jsonwebtoken::encode(
             &Header::default(),
-            &JwtEncodeClaims {
+            &Claims {
                 id,
                 email,
-                role: role.to_string(),
+                role,
                 exp,
             },
             &EncodingKey::from_secret(self.jwt_secret.as_ref()),
         )
-        .map_err(|err| err.to_string())
+        .map_err(JwtError::Internal)
     }
 
-    fn decode(&self, token: String) -> Result<JwtClaims, JwtError> {
-        let token_payload = jsonwebtoken::decode::<JwtEncodeClaims>(
+    fn decode(&self, token: &str) -> Result<Claims, JwtError> {
+        jsonwebtoken::decode::<Claims>(
             &token,
             &DecodingKey::from_secret(self.jwt_secret.as_ref()),
             &Validation::default(),
         )
-        .map_err(|err| JwtError::Internal(err.to_string()))?;
-
-        if token_payload.claims.exp < Utc::now().timestamp() as usize {
-            return Err(JwtError::Expired);
-        }
-
-        Ok(JwtClaims {
-            id: token_payload.claims.id,
-            email: token_payload.claims.email,
-            role: match token_payload.claims.role.as_str() {
-                "Admin" => Role::Admin,
-                _ => Role::User,
-            },
-            exp: token_payload.claims.exp,
+        .map(|token| token.claims)
+        .map_err(|e| match e.kind() {
+            ErrorKind::ExpiredSignature => JwtError::Expired,
+            ErrorKind::InvalidSignature
+            | ErrorKind::InvalidToken
+            | ErrorKind::Base64(_)
+            | ErrorKind::Json(_)
+            | ErrorKind::Utf8(_) => JwtError::Invalid,
+            _ => JwtError::Internal(e),
         })
     }
 }
