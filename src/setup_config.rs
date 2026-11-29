@@ -1,6 +1,7 @@
 use dotenvy::dotenv;
 use std::env;
 
+/// Переменные окружения (конфиг)
 pub struct Config {
     pub database_url: String,
     pub cache_url: String,
@@ -8,8 +9,9 @@ pub struct Config {
     pub jwt_token_life_time_hours: u8,
 }
 
+/// Чтение и предустановка переменных окружения
 pub fn setup_config() -> Config {
-    dotenv().expect("Could not load .env file");
+    dotenv().expect("Не удалось загрузить .env файл");
 
     Config {
         database_url: env::var("DATABASE_URL").expect("DATABASE_URL not set"),
