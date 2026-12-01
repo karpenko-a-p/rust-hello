@@ -9,3 +9,6 @@ pub enum RepoError {
     #[error("Ошибка кэш: {0}")]
     Cache(#[from] CacheError),
 }
+
+/// Результат с ошибкой репозитория
+pub type RepoResult<T> = Result<T, RepoError>;

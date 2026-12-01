@@ -1,9 +1,9 @@
 use axum::Json;
 use axum::http::StatusCode;
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
-/// JSON ответ с подготовленным стутс кодом
+/// JSON ответ
 pub enum JsonResponse<T: Serialize> {
     Ok(T),
     Created(T),
@@ -15,7 +15,7 @@ pub enum JsonResponse<T: Serialize> {
 }
 
 impl<T: Serialize> IntoResponse for JsonResponse<T> {
-    fn into_response(self) -> axum::response::Response {
+    fn into_response(self) -> Response {
         match self {
             Self::Ok(payload) => (StatusCode::OK, Json(payload)),
             Self::Created(payload) => (StatusCode::CREATED, Json(payload)),
@@ -23,7 +23,7 @@ impl<T: Serialize> IntoResponse for JsonResponse<T> {
             Self::Unauthorized(payload) => (StatusCode::UNAUTHORIZED, Json(payload)),
             Self::Forbidden(payload) => (StatusCode::FORBIDDEN, Json(payload)),
             Self::NotFound(payload) => (StatusCode::NOT_FOUND, Json(payload)),
-            Self::InternalServerError(payload) => (StatusCode::FORBIDDEN, Json(payload)),
+            Self::InternalServerError(payload) => (StatusCode::INTERNAL_SERVER_ERROR, Json(payload)),
         }
         .into_response()
     }

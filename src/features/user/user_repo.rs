@@ -3,7 +3,7 @@ use crate::infra::{
     db::*,
     repos::{
         cache::{CACHE_HOUR, Cache},
-        repo_error::RepoError,
+        repo_error::{RepoError, RepoResult},
     },
 };
 use async_trait::async_trait;
@@ -14,28 +14,20 @@ use sqlx::{PgPool, prelude::FromRow};
 #[async_trait]
 pub trait UserRepo: Send + Sync {
     /// Создание нового пользователя
-    async fn create(
-        &self,
-        email: &str,
-        name: &str,
-        password: &str,
-        role: Role,
-    ) -> Result<User, RepoError>;
+    async fn create(&self, email: &str, name: &str, password: &str, role: Role)
+    -> RepoResult<User>;
 
     /// Получение пользователя по идентификатору
-    async fn get_by_id(&self, id: i64) -> Result<Option<User>, RepoError>;
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<User>>;
 
     /// Проверка существования пользователя по email
-    async fn check_exists_by_email(&self, email: &str) -> Result<bool, RepoError>;
+    async fn check_exists_by_email(&self, email: &str) -> RepoResult<bool>;
 
     /// Получение пароля пользователя
-    async fn get_with_password_by_email(
-        &self,
-        email: &str,
-    ) -> Result<Option<(User, String)>, RepoError>;
+    async fn get_with_password_by_email(&self, email: &str) -> RepoResult<Option<(User, String)>>;
 
     /// Удаление пользователя по идентификатору
-    async fn delete_by_id(&self, id: i64) -> Result<bool, RepoError>;
+    async fn delete_by_id(&self, id: i64) -> RepoResult<bool>;
 }
 
 /// Реализация репозитория UserRepo
@@ -115,7 +107,7 @@ impl UserRepo for UserRepoImpl {
         name: &str,
         password: &str,
         role: Role,
-    ) -> Result<User, RepoError> {
+    ) -> RepoResult<User> {
         // Создание нового пользователя в БД
         let user = sqlx::query_as::<_, DbUser>(
             "insert into users (email, name, password, role) values ($1, $2, $3, $4)
@@ -137,7 +129,7 @@ impl UserRepo for UserRepoImpl {
         Ok(user)
     }
 
-    async fn get_by_id(&self, id: i64) -> Result<Option<User>, RepoError> {
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<User>> {
         let cache_key = &user_cache_key(&id);
 
         // Получение записи пользователя из кэша
@@ -168,7 +160,7 @@ impl UserRepo for UserRepoImpl {
         Ok(Some(user))
     }
 
-    async fn check_exists_by_email(&self, email: &str) -> Result<bool, RepoError> {
+    async fn check_exists_by_email(&self, email: &str) -> RepoResult<bool> {
         // Получение флага существования пользователя из БД (без кэширования)
         sqlx::query_scalar("select exists(select 1 from users where email = $1 limit 1)")
             .bind(email)
@@ -177,10 +169,7 @@ impl UserRepo for UserRepoImpl {
             .map_err(RepoError::Db)
     }
 
-    async fn get_with_password_by_email(
-        &self,
-        email: &str,
-    ) -> Result<Option<(User, String)>, RepoError> {
+    async fn get_with_password_by_email(&self, email: &str) -> RepoResult<Option<(User, String)>> {
         // Получение пользователя c паролем из БД (без кэширования)
         let user_with_pass = sqlx::query_as::<_, DbUserWithPassword>(
             "select id, email, name, role, created_at, password from users
@@ -200,7 +189,7 @@ impl UserRepo for UserRepoImpl {
         Ok(Some((User::from(user_with_pass.user), password)))
     }
 
-    async fn delete_by_id(&self, id: i64) -> Result<bool, RepoError> {
+    async fn delete_by_id(&self, id: i64) -> RepoResult<bool> {
         // Удаление пользователя
         let deleted = sqlx::query("delete from users where id = $1")
             .bind(id)

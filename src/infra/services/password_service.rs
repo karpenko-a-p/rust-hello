@@ -1,12 +1,11 @@
-use argon2::password_hash::SaltString;
-use argon2::password_hash::rand_core::OsRng;
+use argon2::password_hash::Error;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 
 /// Сервис для работы с паролями
 #[async_trait::async_trait]
 pub trait PasswordService: Send + Sync {
     /// Хэштрование пароля
-    fn hash(&self, password: &str) -> Result<String, String>;
+    fn hash(&self, password: &str) -> Result<String, Error>;
 
     /// Сравнение и подтверждение пароля
     fn verify_password(&self, password: &str, hashed_password: &str) -> bool;
@@ -16,13 +15,10 @@ pub trait PasswordService: Send + Sync {
 pub struct PasswordServiceImpl;
 
 impl PasswordService for PasswordServiceImpl {
-    fn hash(&self, password: &str) -> Result<String, String> {
-        let salt = SaltString::generate(&mut OsRng);
-
+    fn hash(&self, password: &str) -> Result<String, Error> {
         Argon2::default()
-            .hash_password(password.as_bytes(), &salt)
+            .hash_password(password.as_bytes())
             .map(|pass| pass.to_string())
-            .map_err(|err| err.to_string())
     }
 
     fn verify_password(&self, password: &str, hashed_password: &str) -> bool {
