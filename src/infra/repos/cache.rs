@@ -15,11 +15,11 @@ pub enum CacheError {
     #[error("Запись по ключу в кэше не найдена")]
     NotFound,
 
-    #[error("Внутренняя ошибка кэша")]
+    #[error("Внутренняя ошибка кэша: {0}")]
     Internal(#[from] RedisError),
 
-    #[error("Некорретный формат установленного в кэше значения")]
-    Invalid,
+    #[error("Некорретный формат установленного в кэше значения: {0}")]
+    Invalid(#[from] serde_json::Error),
 }
 
 /// Помощник при работе с кэшем
@@ -43,7 +43,7 @@ impl Cache {
     ) -> Result<(), CacheError> {
         let mut conn = self.redis.clone();
 
-        let str_val = serde_json::to_string(value).map_err(|_| CacheError::Invalid)?;
+        let str_val = serde_json::to_string(value)?;
 
         conn.set_ex::<_, _, ()>(cache_key, str_val, ttl).await?;
 
@@ -61,17 +61,27 @@ impl Cache {
             return Err(CacheError::NotFound);
         };
 
-        let Ok(value) = serde_json::from_str::<T>(&val_str) else {
-            // Удаление невалидной записи
-            conn.del::<_, ()>(cache_key).await?;
-            return Err(CacheError::Invalid);
-        };
+        let deserialized_val = serde_json::from_str::<T>(&val_str).map_err(CacheError::Invalid);
 
-        Ok(value)
+        if deserialized_val.is_err() {
+            // Удаление невалидной записи
+            conn.unlink::<_, ()>(cache_key).await?;
+        }
+
+        deserialized_val
     }
 
     /// Удаление значения из кэша
-    pub async fn del(&self, cache_keys: &[String]) -> Result<(), CacheError> {
+    pub async fn del(&self, cache_key: &str) -> Result<(), CacheError> {
+        let mut conn = self.redis.clone();
+
+        conn.unlink::<_, ()>(cache_key).await?;
+
+        Ok(())
+    }
+
+    /// Удаление массива значений из кэша
+    pub async fn del_many(&self, cache_keys: &[String]) -> Result<(), CacheError> {
         let mut conn = self.redis.clone();
 
         conn.unlink::<_, ()>(cache_keys).await?;

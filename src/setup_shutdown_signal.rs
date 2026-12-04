@@ -1,5 +1,4 @@
 use tokio::signal;
-use tracing::info;
 
 pub async fn setup_shutdown_signal() {
     let ctrl_c = async {
@@ -22,5 +21,5 @@ pub async fn setup_shutdown_signal() {
         _ = terminate => {},
     }
 
-    info!("Termination signal has been received. Graceful shutdown is in progress...");
+    tracing::info!("Termination signal has been received. Graceful shutdown is in progress...");
 }

@@ -4,7 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-argon2 = "0.5.3"
+anyhow = "1.0.105"
+argon2 = "0.6.0"
 async-trait = "0.1.89"
 axum = { version = "0.8.9", features = ["ws", "macros", "http2"] }
 chrono = { version = "0.4.44", features = ["serde"] }
@@ -20,4 +21,3 @@ tower-http = { version = "0.6.8", features = ["trace"] }
 tracing = "0.1.44"
 tracing-appender = "0.2.5"
 tracing-subscriber = { version = "0.3.23", features = ["local-time"] }
-uuid = { version = "1.23.0", features = ["v4"] }

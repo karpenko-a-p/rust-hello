@@ -1,0 +1,204 @@
+use super::user::{Role, User};
+use crate::infra::{
+    db::*,
+    repos::{
+        cache::{CACHE_HOUR, Cache},
+        repo_error::{RepoError, RepoResult},
+    },
+};
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use sqlx::{PgPool, prelude::FromRow};
+
+/// Репозиторий для работы с пользователями
+#[async_trait]
+pub trait UserRepo: Send + Sync {
+    /// Создание нового пользователя
+    async fn create(&self, email: &str, name: &str, password: &str, role: Role)
+    -> RepoResult<User>;
+
+    /// Получение пользователя по идентификатору
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<User>>;
+
+    /// Проверка существования пользователя по email
+    async fn check_exists_by_email(&self, email: &str) -> RepoResult<bool>;
+
+    /// Получение пароля пользователя
+    async fn get_with_password_by_email(&self, email: &str) -> RepoResult<Option<(User, String)>>;
+
+    /// Удаление пользователя по идентификатору
+    async fn delete_by_id(&self, id: i64) -> RepoResult<bool>;
+}
+
+/// Реализация репозитория UserRepo
+pub struct UserRepoImpl {
+    cache: Cache,
+    db: PgPool,
+}
+
+impl UserRepoImpl {
+    /// Создание репы
+    pub fn new(db: PgPool, cache: Cache) -> Self {
+        Self { db, cache }
+    }
+}
+
+/// Role => UserRole
+impl From<Role> for UserRole {
+    fn from(value: Role) -> Self {
+        match value {
+            Role::Admin => UserRole::Admin,
+            Role::User => UserRole::User,
+        }
+    }
+}
+
+/// UserRole => Role
+impl From<UserRole> for Role {
+    fn from(value: UserRole) -> Role {
+        match value {
+            UserRole::Admin => Role::Admin,
+            UserRole::User => Role::User,
+        }
+    }
+}
+
+/// Сущность пользователя в БД
+#[derive(FromRow)]
+struct DbUser {
+    pub id: i64,
+    pub email: String,
+    pub name: String,
+    pub role: UserRole,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Сущность пользователя c паролем в БД
+#[derive(FromRow)]
+struct DbUserWithPassword {
+    #[sqlx(flatten)]
+    pub user: DbUser,
+    pub password: String,
+}
+
+impl From<DbUser> for User {
+    /// Маппинг сущности из БД к модели пользователя
+    fn from(value: DbUser) -> Self {
+        User {
+            id: value.id,
+            email: value.email,
+            name: value.name,
+            created_at: value.created_at,
+            role: value.role.into(),
+        }
+    }
+}
+
+/// Ключ кэшерования
+fn user_cache_key(user_id: &i64) -> String {
+    format!("user:{}", user_id)
+}
+
+#[async_trait]
+impl UserRepo for UserRepoImpl {
+    async fn create(
+        &self,
+        email: &str,
+        name: &str,
+        password: &str,
+        role: Role,
+    ) -> RepoResult<User> {
+        // Создание нового пользователя в БД
+        let user = sqlx::query_as::<_, DbUser>(
+            "insert into users (email, name, password, role) values ($1, $2, $3, $4)
+            returning id, email, name, role, created_at",
+        )
+        .bind(email)
+        .bind(name)
+        .bind(password)
+        .bind(UserRole::from(role))
+        .fetch_one(&self.db)
+        .await
+        .map(User::from)?;
+
+        // Сохранение нового пользователя в кэше
+        self.cache
+            .set(&user_cache_key(&user.id), CACHE_HOUR, &user)
+            .await?;
+
+        Ok(user)
+    }
+
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<User>> {
+        let cache_key = &user_cache_key(&id);
+
+        // Получение записи пользователя из кэша
+        let user = self.cache.get::<Option<User>>(cache_key).await;
+
+        if let Ok(user) = user {
+            return Ok(user);
+        }
+
+        // Получение пользователя из БД
+        let user = sqlx::query_as::<_, DbUser>(
+            "select id, email, name, role, created_at from users
+            where id = $1
+            limit 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.db)
+        .await
+        .map(|user| user.map(User::from))?;
+
+        let Some(user) = user else {
+            return Ok(None);
+        };
+
+        // Сохранение пользователя в кэше
+        self.cache.set(cache_key, CACHE_HOUR, &user).await?;
+
+        Ok(Some(user))
+    }
+
+    async fn check_exists_by_email(&self, email: &str) -> RepoResult<bool> {
+        // Получение флага существования пользователя из БД (без кэширования)
+        sqlx::query_scalar("select exists(select 1 from users where email = $1 limit 1)")
+            .bind(email)
+            .fetch_one(&self.db)
+            .await
+            .map_err(RepoError::Db)
+    }
+
+    async fn get_with_password_by_email(&self, email: &str) -> RepoResult<Option<(User, String)>> {
+        // Получение пользователя c паролем из БД (без кэширования)
+        let user_with_pass = sqlx::query_as::<_, DbUserWithPassword>(
+            "select id, email, name, role, created_at, password from users
+            where email = $1
+            limit 1",
+        )
+        .bind(email)
+        .fetch_optional(&self.db)
+        .await?;
+
+        let Some(user_with_pass) = user_with_pass else {
+            return Ok(None);
+        };
+
+        let password = user_with_pass.password.clone();
+
+        Ok(Some((User::from(user_with_pass.user), password)))
+    }
+
+    async fn delete_by_id(&self, id: i64) -> RepoResult<bool> {
+        // Удаление пользователя
+        let deleted = sqlx::query("delete from users where id = $1")
+            .bind(id)
+            .execute(&self.db)
+            .await
+            .map(|r| r.rows_affected() == 1)?;
+
+        self.cache.del(&user_cache_key(&id)).await?;
+
+        Ok(deleted)
+    }
+}
