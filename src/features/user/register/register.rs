@@ -11,7 +11,6 @@ use axum::{
     http::{HeaderMap, StatusCode, header::AUTHORIZATION},
     response::IntoResponse,
 };
-use serde_json::json;
 
 /// Регистрация нового пользователя
 pub async fn register(
@@ -30,8 +29,9 @@ pub async fn register(
 
     // Почта занята
     if exists {
-        return Err(ErrorResponse::BadRequest(json!(
-            "Пользователь с такой почтой уже существует"
+        return Err(ErrorResponse::from((
+            StatusCode::BAD_REQUEST,
+            Json("Пользователь с такой почтой уже существует"),
         )));
     }
 

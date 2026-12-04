@@ -11,7 +11,6 @@ use axum::{
     http::{HeaderMap, StatusCode, header::AUTHORIZATION},
     response::IntoResponse,
 };
-use serde_json::json;
 
 /// Авторизация существующего пользователя
 pub async fn login(
@@ -30,15 +29,17 @@ pub async fn login(
 
     let Some((user, hashed_password)) = user else {
         // Пользователь с указанной почтой не существует
-        return Err(ErrorResponse::BadRequest(json!(
-            "Неверное пароль или email не существует"
+        return Err(ErrorResponse::from((
+            StatusCode::BAD_REQUEST,
+            Json("Неверный пароль или email не существует"),
         )));
     };
 
     if !password_service.verify_password(&dto.password, &hashed_password) {
         // Пароли не совпали
-        return Err(ErrorResponse::BadRequest(json!(
-            "Неверное пароль или email не существует"
+        return Err(ErrorResponse::from((
+            StatusCode::BAD_REQUEST,
+            Json("Неверный пароль или email не существует"),
         )));
     }
 
