@@ -16,7 +16,7 @@ use crate::setup_config::setup_config;
 use crate::setup_db::setup_db;
 use crate::setup_shutdown_signal::setup_shutdown_signal;
 use crate::setup_tracing::setup_tracing;
-use axum::{Extension, Router};
+use axum::Router;
 use tokio::net::TcpListener;
 use tower_http::trace::TraceLayer;
 
@@ -38,10 +38,10 @@ async fn main() {
     );
 
     let router = Router::new()
-        .nest("/api/v1/auth", user_router(app_state.clone().into()))
-        .nest("/api/v1/todos", todo_router(app_state.clone().into()))
+        .nest("/api/v1/auth", user_router())
+        .nest("/api/v1/todos", todo_router())
         .layer(TraceLayer::new_for_http())
-        .layer(Extension(app_state.jwt_service));
+        .with_state(app_state);
 
     let address = "0.0.0.0:3000";
 

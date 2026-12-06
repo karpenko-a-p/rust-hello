@@ -1,5 +1,5 @@
 use super::internal::parse_jwt_token;
-use crate::setup_app_state::AppState;
+use crate::shared::state::AppState;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;

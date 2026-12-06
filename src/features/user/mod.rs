@@ -8,4 +8,3 @@ mod user_state;
 
 pub use user_repo::{UserRepo, UserRepoImpl};
 pub use user_router::user_router;
-pub use user_state::UserState;

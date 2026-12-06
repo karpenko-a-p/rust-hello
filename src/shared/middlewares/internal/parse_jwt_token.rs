@@ -1,5 +1,5 @@
 use crate::infra::services::{Claims, JwtError};
-use crate::setup_app_state::AppState;
+use crate::shared::state::AppState;
 use axum::http::header;
 use axum::http::request::Parts;
 
@@ -34,7 +34,8 @@ pub fn parse_jwt_token(parts: &Parts, app: AppState) -> Result<Claims, JwtParseE
     }
 
     // Расшифровка токена
-    app.jwt_service
+    app.services
+        .jwt
         .decode(&token[7..])
         .map_err(JwtParseError::Decode)
 }

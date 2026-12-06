@@ -8,4 +8,3 @@ mod todo_state;
 pub use todo::Todo;
 pub use todo_repo::{TodoRepo, TodoRepoImpl};
 pub use todo_router::todo_router;
-pub use todo_state::TodoState;
