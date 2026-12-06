@@ -25,7 +25,7 @@ pub async fn login(
     let user = user_repo
         .get_with_password_by_email(&dto.email)
         .await
-        .context("[login] Получение пользователя с паролем по почте")?;
+        .context("[user.login] Получение пользователя с паролем по почте")?;
 
     let Some((user, hashed_password)) = user else {
         // Пользователь с указанной почтой не существует
@@ -45,7 +45,7 @@ pub async fn login(
 
     let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.to_string())
-        .context("[login] Подписание JWT токена")?;
+        .context("[user.login] Подписание JWT токена")?;
 
     let mut headers = HeaderMap::new();
 
@@ -53,7 +53,7 @@ pub async fn login(
         AUTHORIZATION,
         format!("Bearer {token}")
             .parse()
-            .context("[login] Установка авторизационного хедера")?,
+            .context("[user.login] Установка авторизационного хедера")?,
     );
 
     Ok((StatusCode::OK, headers, Json(UserDto::from(user))))

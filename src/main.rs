@@ -8,14 +8,15 @@ mod setup_shutdown_signal;
 mod setup_tracing;
 mod shared;
 
+use crate::features::todo::todo_router;
 use crate::features::user::user_router;
-use crate::setup_app_state::{setup_app_state};
+use crate::setup_app_state::setup_app_state;
 use crate::setup_cache::setup_cache;
 use crate::setup_config::setup_config;
 use crate::setup_db::setup_db;
 use crate::setup_shutdown_signal::setup_shutdown_signal;
 use crate::setup_tracing::setup_tracing;
-use axum::Router;
+use axum::{Extension, Router};
 use tokio::net::TcpListener;
 use tower_http::trace::TraceLayer;
 
@@ -25,21 +26,22 @@ async fn main() {
 
     let _guard_must_alive = setup_tracing();
 
-    let db_pool = setup_db(config.database_url).await;
+    let pg_pool = setup_db(config.database_url).await;
 
     let redis = setup_cache(config.cache_url).await;
 
     let app_state = setup_app_state(
-        db_pool,
+        pg_pool,
         redis,
         config.jwt_secret,
         config.jwt_token_life_time_hours,
     );
 
     let router = Router::new()
-        .nest("/api/v1/auth", user_router(app_state.into()))
-        // .nest("/api/v1/todos", build_todo_router(app_state.clone()))
-        .layer(TraceLayer::new_for_http());
+        .nest("/api/v1/auth", user_router(app_state.clone().into()))
+        .nest("/api/v1/todos", todo_router(app_state.clone().into()))
+        .layer(TraceLayer::new_for_http())
+        .layer(Extension(app_state.jwt_service));
 
     let address = "0.0.0.0:3000";
 

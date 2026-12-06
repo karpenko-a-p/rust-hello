@@ -25,7 +25,7 @@ pub async fn register(
     let exists = user_repo
         .check_exists_by_email(&dto.email)
         .await
-        .context("[register] Проверка существования пользователя")?;
+        .context("[user.register] Проверка существования пользователя")?;
 
     // Почта занята
     if exists {
@@ -44,12 +44,12 @@ pub async fn register(
     let user = user_repo
         .create(&dto.email, &dto.name, &hashed_password, Role::User)
         .await
-        .context("[register] Создание пользователя")?;
+        .context("[user.register] Создание пользователя")?;
 
     // Подпись JWT токена
     let token = jwt_service
         .encode(user.id, user.email.clone(), user.role.to_string())
-        .context("[register]: Подписание JWT токена")?;
+        .context("[user.register]: Подписание JWT токена")?;
 
     let mut headers = HeaderMap::new();
 
@@ -58,7 +58,7 @@ pub async fn register(
         AUTHORIZATION,
         format!("Bearer {token}")
             .parse()
-            .context("[register] Установка авторизационного хедера")?,
+            .context("[user.register] Установка авторизационного хедера")?,
     );
 
     Ok((StatusCode::CREATED, headers, Json(UserDto::from(user))))
