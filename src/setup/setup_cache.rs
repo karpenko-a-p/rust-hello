@@ -2,8 +2,10 @@ use redis::Client;
 use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 use std::time::Duration;
 
+/// Создание пула соединенией для кэша redis
 pub async fn setup_cache(cache_url: String) -> ConnectionManager {
-    let redis_client = Client::open(cache_url).expect("Cant connect to redis");
+    let redis_client = Client::open(cache_url.as_str())
+        .expect(&format!("Ошибка подключения к redis по url: {cache_url}"));
 
     let config = ConnectionManagerConfig::new()
         .set_connection_timeout(Some(Duration::from_millis(200)))
@@ -15,5 +17,5 @@ pub async fn setup_cache(cache_url: String) -> ConnectionManager {
 
     ConnectionManager::new_with_config(redis_client, config)
         .await
-        .expect("Cant create redis connection pool")
+        .expect("Ошибка при создании ConnectionManager")
 }

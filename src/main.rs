@@ -1,56 +1,35 @@
 mod features;
 mod infra;
-mod setup_app_state;
-mod setup_cache;
-mod setup_config;
-mod setup_db;
-mod setup_shutdown_signal;
-mod setup_tracing;
+mod setup;
 mod shared;
-
-use crate::features::todo::todo_router;
-use crate::features::user::user_router;
-use crate::setup_app_state::setup_app_state;
-use crate::setup_cache::setup_cache;
-use crate::setup_config::setup_config;
-use crate::setup_db::setup_db;
-use crate::setup_shutdown_signal::setup_shutdown_signal;
-use crate::setup_tracing::setup_tracing;
-use axum::Router;
-use tokio::net::TcpListener;
-use tower_http::trace::TraceLayer;
 
 #[tokio::main]
 async fn main() {
-    let config = setup_config();
+    let config = setup::config();
 
-    let _guard_must_alive = setup_tracing();
+    let _guard_must_alive = setup::tracing();
 
-    let pg_pool = setup_db(config.database_url).await;
+    let pg_pool = setup::db(config.database_url).await;
 
-    let redis = setup_cache(config.cache_url).await;
+    let redis = setup::cache(config.cache_url).await;
 
-    let app_state = setup_app_state(
+    let app_state = setup::app_state(
         pg_pool,
         redis,
         config.jwt_secret,
         config.jwt_token_life_time_hours,
     );
 
-    let router = Router::new()
-        .nest("/api/v1/auth", user_router())
-        .nest("/api/v1/todos", todo_router())
-        .layer(TraceLayer::new_for_http())
-        .with_state(app_state);
+    let router = setup::main_router(app_state);
 
-    let address = "0.0.0.0:3000";
+    let address = format!("0.0.0.0:{}", config.port);
 
-    let listener = TcpListener::bind(address)
+    let listener = tokio::net::TcpListener::bind(address.as_str())
         .await
         .expect(&format!("Адрес {address} уже занят"));
 
     axum::serve(listener, router)
-        .with_graceful_shutdown(setup_shutdown_signal())
+        .with_graceful_shutdown(setup::shutdown_signal())
         .await
         .inspect(|_| tracing::info!("Приложение запущено {address}"))
         .expect("Не удалось зупустить сервер");

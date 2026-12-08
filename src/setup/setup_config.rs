@@ -3,6 +3,7 @@ use std::env;
 
 /// Переменные окружения (конфиг)
 pub struct Config {
+    pub port: u16,
     pub database_url: String,
     pub cache_url: String,
     pub jwt_secret: String,
@@ -14,6 +15,10 @@ pub fn setup_config() -> Config {
     dotenv().expect("Не удалось загрузить .env файл");
 
     Config {
+        port: env::var("PORT")
+            .expect("PORT not set")
+            .parse()
+            .expect("PORT cant parse"),
         database_url: env::var("DATABASE_URL").expect("DATABASE_URL not set"),
         cache_url: env::var("CACHE_URL").expect("CACHE_URL not set"),
         jwt_secret: env::var("JWT_SECRET").expect("JWT_SECRET not set"),
