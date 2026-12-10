@@ -171,14 +171,18 @@ impl UserRepo for UserRepoImpl {
 
     async fn delete_by_id(&self, id: i64) -> RepoResult<bool> {
         // Удаление пользователя
-        let deleted = sqlx::query("delete from users where id = $1")
+        let rows_deleted = sqlx::query("delete from users where id = $1")
             .bind(id)
             .execute(&self.db)
             .await
-            .map(|r| r.rows_affected() == 1)?;
+            .map(|r| r.rows_affected())?;
+
+        if rows_deleted != 1 {
+            return Ok(false);
+        }
 
         self.cache.del(&user_cache_key(&id)).await?;
 
-        Ok(deleted)
+        Ok(true)
     }
 }
