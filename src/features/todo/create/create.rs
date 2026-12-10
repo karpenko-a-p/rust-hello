@@ -1,15 +1,14 @@
 use crate::{
     features::todo::{create::request_dto::RequestDto, todo_dto::TodoDto, todo_state::TodoState},
-    infra::services::Claims,
-    shared::{api::ErrorResponse, extractors::validated_json::ValidatedJson},
+    shared::{contracts::ErrorResponse, extractors::validated_json::ValidatedJson, ports::Claims},
 };
 use anyhow::Context;
-use axum::{Extension, Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 
 /// Создание нового туду
 pub async fn create(
     State(TodoState { todo_repo }): State<TodoState>,
-    Extension(claims): Extension<Claims>,
+    claims: Claims,
     ValidatedJson(dto): ValidatedJson<RequestDto>,
 ) -> Result<impl IntoResponse, ErrorResponse> {
     let todo = todo_repo

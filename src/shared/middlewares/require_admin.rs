@@ -1,5 +1,6 @@
 use super::internal::parse_jwt_token;
-use crate::shared::state::AppState;
+use crate::features::user::Role;
+use crate::shared::contracts::AppState;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
@@ -15,8 +16,7 @@ pub async fn require_admin(
     let claims = parse_jwt_token(&parts, app).map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     // Проверка роли пользователя
-    // TODO Поправить источник роли
-    if claims.role == "Admin".to_string() {
+    if claims.role != Role::Admin.to_string() {
         return Err(StatusCode::FORBIDDEN);
     }
 

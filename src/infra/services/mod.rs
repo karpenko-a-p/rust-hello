@@ -1,5 +1,5 @@
-mod jwt_service;
-mod password_service;
+mod jwt_service_impl;
+mod password_service_impl;
 
-pub use jwt_service::*;
-pub use password_service::*;
+pub use jwt_service_impl::JwtServiceImpl;
+pub use password_service_impl::PasswordServiceImpl;

@@ -1,4 +1,4 @@
-use crate::shared::state::AppState;
+use crate::shared::contracts::AppState;
 use super::create::create;
 use axum::{Router, routing::post};
 

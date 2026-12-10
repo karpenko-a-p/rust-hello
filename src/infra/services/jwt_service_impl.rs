@@ -1,45 +1,6 @@
+use crate::shared::ports::{Claims, JwtError, JwtService};
 use chrono::{Duration, Utc};
-use jsonwebtoken::{
-    DecodingKey, EncodingKey, Header, Validation,
-    errors::{Error, ErrorKind},
-};
-use serde::{Deserialize, Serialize};
-
-/// Ошибка при работе с токеном
-#[derive(thiserror::Error, Debug)]
-pub enum JwtError {
-    #[error("Внутренняя ошибка при работе с JWT токеном: {0}")]
-    Internal(#[from] Error),
-
-    #[error("Невалидный JWT токен")]
-    Invalid,
-
-    #[error("Истек срок жизни JWT токена")]
-    Expired,
-}
-
-/// Данные токена
-#[derive(Clone, Serialize, Deserialize)]
-pub struct Claims {
-    pub id: i64,
-    pub email: String,
-    pub role: String,
-    pub exp: i64,
-    // pub aud: String,
-    // pub iat: usize,
-    // pub iss: String,
-    // pub nbf: usize,
-    // pub sub: String,
-}
-
-/// Сервис для работы с JWT токенами
-pub trait JwtService: Send + Sync {
-    /// Подпись JWT токена
-    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError>;
-
-    /// Расшифровка JWT токена
-    fn decode(&self, token: &str) -> Result<Claims, JwtError>;
-}
+use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, errors::ErrorKind};
 
 /// реализация сервиса JwtService
 pub struct JwtServiceImpl {

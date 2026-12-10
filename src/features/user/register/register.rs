@@ -2,7 +2,7 @@ use super::super::user_state::UserState;
 use super::request_dto::RequestDto;
 use crate::{
     features::user::{user::Role, user_dto::UserDto},
-    shared::{api::ErrorResponse, extractors::validated_json::ValidatedJson},
+    shared::{contracts::ErrorResponse, extractors::validated_json::ValidatedJson},
 };
 use anyhow::Context;
 use axum::{

@@ -1,15 +1,6 @@
+use crate::shared::ports::PasswordService;
 use argon2::password_hash::Error;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
-
-/// Сервис для работы с паролями
-#[async_trait::async_trait]
-pub trait PasswordService: Send + Sync {
-    /// Хэштрование пароля
-    fn hash(&self, password: &str) -> Result<String, Error>;
-
-    /// Сравнение и подтверждение пароля
-    fn verify_password(&self, password: &str, hashed_password: &str) -> bool;
-}
 
 /// Реализация сервиса
 pub struct PasswordServiceImpl;

@@ -1,10 +1,9 @@
 use crate::{
-    features::{todo::TodoRepoImpl, user::UserRepoImpl},
     infra::{
-        repos::cache::Cache,
+        repos::{TodoRepoImpl, UserRepoImpl, cache::Cache},
         services::{JwtServiceImpl, PasswordServiceImpl},
     },
-    shared::state::{AppState, Repos, Services},
+    shared::contracts::{AppState, Repos, Services},
 };
 use redis::aio::ConnectionManager;
 use sqlx::PgPool;

@@ -1,5 +1,5 @@
 use super::todo_repo::TodoRepo;
-use crate::shared::state::AppState;
+use crate::shared::contracts::AppState;
 use axum::extract::FromRef;
 use std::sync::Arc;
 

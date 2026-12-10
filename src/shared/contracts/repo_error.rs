@@ -1,4 +1,4 @@
-use super::cache::CacheError;
+use crate::infra::repos::cache::CacheError;
 
 /// Базовые возможные ошибки в репозитории
 #[derive(thiserror::Error, Debug)]

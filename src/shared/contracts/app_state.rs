@@ -1,6 +1,6 @@
 use crate::{
     features::{todo::TodoRepo, user::UserRepo},
-    infra::services::{JwtService, PasswordService},
+    shared::ports::{JwtService, PasswordService},
 };
 use std::sync::Arc;
 

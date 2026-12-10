@@ -1,5 +1,5 @@
-use crate::infra::services::{Claims, JwtError};
-use crate::shared::state::AppState;
+use crate::shared::ports::{Claims, JwtError};
+use crate::shared::contracts::AppState;
 use axum::http::header;
 use axum::http::request::Parts;
 

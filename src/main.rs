@@ -1,7 +1,8 @@
 mod features;
 mod infra;
-mod setup;
 mod shared;
+
+use crate::infra::setup;
 
 #[tokio::main]
 async fn main() {

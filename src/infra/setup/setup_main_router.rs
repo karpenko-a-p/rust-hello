@@ -1,6 +1,6 @@
 use crate::{
     features::{todo::todo_router, user::user_router},
-    shared::state::AppState,
+    shared::contracts::AppState,
 };
 use axum::{Router, http::StatusCode};
 use std::time::Duration;

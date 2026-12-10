@@ -20,7 +20,7 @@ pub struct ValidationErrors(pub Vec<ValidationError>);
 impl Into<Result<(), ValidationErrors>> for ValidationErrors {
     fn into(self) -> Result<(), ValidationErrors> {
         // Приведение массива ошибок к результату
-        if self.0.len() > 0 { Err(self) } else { Ok(()) }
+        if !self.0.is_empty() { Err(self) } else { Ok(()) }
     }
 }
 

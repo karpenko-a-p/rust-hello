@@ -1,6 +1,6 @@
 use super::login::login;
 use super::register::register;
-use crate::shared::state::AppState;
+use crate::shared::contracts::AppState;
 use axum::{Router, routing::post};
 
 /// Роутер для работы с пользователями

@@ -1,7 +1,7 @@
 use super::user_repo::UserRepo;
-use crate::{
-    infra::services::{JwtService, PasswordService},
-    shared::state::AppState,
+use crate::shared::{
+    contracts::AppState,
+    ports::{JwtService, PasswordService},
 };
 use axum::extract::FromRef;
 use std::sync::Arc;
