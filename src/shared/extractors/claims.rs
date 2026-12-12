@@ -1,6 +1,6 @@
 use crate::shared::{
-    contracts::{AppState, ErrorResponse},
-    ports::{Claims, JwtError},
+    contracts::{AppState, Claims, ErrorResponse},
+    ports::JwtError,
 };
 use axum::{
     Json,

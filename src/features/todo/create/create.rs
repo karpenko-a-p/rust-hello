@@ -1,6 +1,9 @@
 use crate::{
     features::todo::{create::request_dto::RequestDto, todo_dto::TodoDto, todo_state::TodoState},
-    shared::{contracts::ErrorResponse, extractors::validated_json::ValidatedJson, ports::Claims},
+    shared::{
+        contracts::{Claims, ErrorResponse},
+        extractors::validated_json::ValidatedJson,
+    },
 };
 use anyhow::Context;
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};

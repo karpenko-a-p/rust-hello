@@ -5,7 +5,7 @@ use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::Response;
 
-/// Проверка авторизации пользователя
+/// Ограничение роутинга, досутп только для авторизованных пользователей
 pub async fn require_auth(
     State(app): State<AppState>,
     req: Request,
@@ -13,8 +13,10 @@ pub async fn require_auth(
 ) -> Result<Response, StatusCode> {
     let (mut parts, body) = req.into_parts();
 
+    // Парсинг токена, получение параметров
     let claims = parse_jwt_token(&parts, app).map_err(|_| StatusCode::UNAUTHORIZED)?;
 
+    // Доп запись параметров токена в экстеншены
     parts.extensions.insert(claims);
 
     let req = Request::from_parts(parts, body);

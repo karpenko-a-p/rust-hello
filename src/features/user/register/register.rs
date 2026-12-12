@@ -1,8 +1,12 @@
 use super::super::user_state::UserState;
 use super::request_dto::RequestDto;
 use crate::{
-    features::user::{user::Role, user_dto::UserDto},
-    shared::{contracts::ErrorResponse, extractors::validated_json::ValidatedJson},
+    features::user::user_dto::UserDto,
+    shared::{
+        constants::BEARER_PREFIX,
+        contracts::{ErrorResponse, Role},
+        extractors::validated_json::ValidatedJson,
+    },
 };
 use anyhow::Context;
 use axum::{
@@ -48,7 +52,7 @@ pub async fn register(
 
     // Подпись JWT токена
     let token = jwt_service
-        .encode(user.id, user.email.clone(), user.role.to_string())
+        .encode(user.id, user.email.clone(), user.role.clone())
         .context("[user.register]: Подписание JWT токена")?;
 
     let mut headers = HeaderMap::new();
@@ -56,7 +60,7 @@ pub async fn register(
     // Доавбление токена в хэдеры ответа
     headers.insert(
         AUTHORIZATION,
-        format!("Bearer {token}")
+        format!("{BEARER_PREFIX}{token}")
             .parse()
             .context("[user.register] Установка авторизационного хедера")?,
     );

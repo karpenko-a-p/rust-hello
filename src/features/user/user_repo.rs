@@ -1,5 +1,5 @@
-use super::user::{Role, User};
-use crate::shared::contracts::RepoResult;
+use super::user::User;
+use crate::shared::contracts::{RepoResult, Role};
 use async_trait::async_trait;
 
 /// Репозиторий для работы с пользователями

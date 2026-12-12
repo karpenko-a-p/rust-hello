@@ -1,4 +1,7 @@
-use crate::shared::ports::{Claims, JwtError, JwtService};
+use crate::shared::{
+    contracts::{Claims, Role},
+    ports::{JwtError, JwtService},
+};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, errors::ErrorKind};
 
@@ -19,7 +22,7 @@ impl JwtServiceImpl {
 }
 
 impl JwtService for JwtServiceImpl {
-    fn encode(&self, id: i64, email: String, role: String) -> Result<String, JwtError> {
+    fn encode(&self, id: i64, email: String, role: Role) -> Result<String, JwtError> {
         let exp = (Utc::now() + Duration::hours(self.jwt_token_life_time_hours as i64)).timestamp();
 
         jsonwebtoken::encode(

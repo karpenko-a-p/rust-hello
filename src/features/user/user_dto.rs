@@ -1,4 +1,4 @@
-use crate::features::user::user::{Role, User};
+use crate::{features::user::user::User, shared::contracts::Role};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 

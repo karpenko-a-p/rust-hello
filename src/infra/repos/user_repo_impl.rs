@@ -1,10 +1,10 @@
 use crate::{
-    features::user::{Role, User, UserRepo},
+    features::user::{User, UserRepo},
     infra::repos::{
         cache::{CACHE_HOUR, Cache},
         db::UserRole,
     },
-    shared::contracts::{RepoError, RepoResult},
+    shared::contracts::{RepoError, RepoResult, Role},
 };
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

@@ -1,5 +1,6 @@
-use crate::shared::ports::{Claims, JwtError};
-use crate::shared::contracts::AppState;
+use crate::shared::constants::BEARER_PREFIX;
+use crate::shared::contracts::{AppState, Claims};
+use crate::shared::ports::JwtError;
 use axum::http::header;
 use axum::http::request::Parts;
 
@@ -15,9 +16,6 @@ pub enum JwtParseError {
     #[error("Ошибка расшифровки JWT токена")]
     Decode(JwtError),
 }
-
-/// Префикс авторизационного хедера
-const BEARER_PREFIX: &str = "Bearer ";
 
 /// Парсинг JWT токена из запроса
 pub fn parse_jwt_token(parts: &Parts, app: AppState) -> Result<Claims, JwtParseError> {
@@ -36,6 +34,6 @@ pub fn parse_jwt_token(parts: &Parts, app: AppState) -> Result<Claims, JwtParseE
     // Расшифровка токена
     app.services
         .jwt
-        .decode(&token[7..])
+        .decode(&token[BEARER_PREFIX.len()..])
         .map_err(JwtParseError::Decode)
 }
