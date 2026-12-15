@@ -1,10 +1,11 @@
 use super::super::user_state::UserState;
-use super::request_dto::RequestDto;
+use super::login_dto::LoginDto;
 use crate::{
     features::user::user_dto::UserDto,
     shared::{
-        constants::BEARER_PREFIX, contracts::ErrorResponse,
-        extractors::validated_json::ValidatedJson,
+        constants::BEARER_PREFIX,
+        contracts::ErrorResponse,
+        extractors::validated_json::{ValidatedJson, ValidationErrors},
     },
 };
 use anyhow::Context;
@@ -16,13 +17,24 @@ use axum::{
 };
 
 /// Авторизация существующего пользователя
+#[utoipa::path(
+    post,
+    path = "/api/v1/users/login",
+    tag = "Пользователь",
+    request_body = LoginDto,
+    responses (
+        (status = 200, description = "Пользователь авторизован", body = UserDto),
+        (status = 400, description = "Неверный пароль или email не существует", body = String),
+        (status = 422, description = "Ошибка валидации", body = ValidationErrors),
+    )
+)]
 pub async fn login(
     State(UserState {
         user_repo,
         jwt_service,
         password_service,
     }): State<UserState>,
-    ValidatedJson(dto): ValidatedJson<RequestDto>,
+    ValidatedJson(dto): ValidatedJson<LoginDto>,
 ) -> Result<impl IntoResponse, ErrorResponse> {
     // Поиск пользователя по почте
     let user = user_repo

@@ -1,3 +1,5 @@
+#![allow(unused)]
+
 mod require_admin;
 mod require_auth;
 mod internal;

@@ -1,31 +1,32 @@
 use crate::{features::user::user::User, shared::contracts::Role};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use utoipa::ToSchema;
 
 /// Контракт роли в DTO пользователя
-#[derive(Debug, Serialize)]
-enum DtoRole {
+#[derive(Debug, Serialize, ToSchema)]
+enum RoleDto {
     Admin,
     User,
 }
 
-impl From<Role> for DtoRole {
+impl From<Role> for RoleDto {
     fn from(value: Role) -> Self {
         // Преобразование роли DTO из роли модели
         match value {
-            Role::Admin => DtoRole::Admin,
-            Role::User => DtoRole::User,
+            Role::Admin => RoleDto::Admin,
+            Role::User => RoleDto::User,
         }
     }
 }
 
 /// DTO пользователя
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct UserDto {
     id: i64,
     email: String,
     name: String,
-    role: DtoRole,
+    role: RoleDto,
     created_at: DateTime<Utc>,
 }
 

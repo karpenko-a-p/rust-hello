@@ -29,9 +29,10 @@ async fn main() {
         .await
         .expect(&format!("Адрес {address} уже занят"));
 
+    tracing::info!("Приложение запущено {address}");
+
     axum::serve(listener, router)
         .with_graceful_shutdown(setup::shutdown_signal())
         .await
-        .inspect(|_| tracing::info!("Приложение запущено {address}"))
         .expect("Не удалось зупустить сервер");
 }

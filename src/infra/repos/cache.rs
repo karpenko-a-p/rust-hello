@@ -81,6 +81,7 @@ impl Cache {
     }
 
     /// Удаление массива значений из кэша
+    #[allow(unused)]
     pub async fn del_many(&self, cache_keys: &[String]) -> Result<(), CacheError> {
         let mut conn = self.redis.clone();
 

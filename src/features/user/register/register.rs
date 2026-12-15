@@ -1,11 +1,11 @@
 use super::super::user_state::UserState;
-use super::request_dto::RequestDto;
+use super::register_dto::RegisterDto;
 use crate::{
     features::user::user_dto::UserDto,
     shared::{
         constants::BEARER_PREFIX,
         contracts::{ErrorResponse, Role},
-        extractors::validated_json::ValidatedJson,
+        extractors::validated_json::{ValidatedJson, ValidationErrors},
     },
 };
 use anyhow::Context;
@@ -17,13 +17,24 @@ use axum::{
 };
 
 /// Регистрация нового пользователя
+#[utoipa::path(
+    post,
+    path = "/api/v1/users/register",
+    tag = "Пользователь",
+    request_body = RegisterDto,
+    responses (
+        (status = 201, description = "Пользователь создан", body = UserDto),
+        (status = 422, description = "Ошибка валидации", body = ValidationErrors),
+        (status = 409, description = "Пользователь с такой почтой уже существует", body = String),
+    )
+)]
 pub async fn register(
     State(UserState {
         user_repo,
         jwt_service,
         password_service,
     }): State<UserState>,
-    ValidatedJson(dto): ValidatedJson<RequestDto>,
+    ValidatedJson(dto): ValidatedJson<RegisterDto>,
 ) -> Result<impl IntoResponse, ErrorResponse> {
     // Проверка пользователя по почте
     let exists = user_repo
@@ -34,7 +45,7 @@ pub async fn register(
     // Почта занята
     if exists {
         return Err(ErrorResponse::from((
-            StatusCode::BAD_REQUEST,
+            StatusCode::CONFLICT,
             Json("Пользователь с такой почтой уже существует"),
         )));
     }

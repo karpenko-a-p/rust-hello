@@ -10,4 +10,4 @@ mod user_state;
 
 pub use user::User;
 pub use user_repo::UserRepo;
-pub use user_router::user_router;
+pub use user_router::{UserRouterDoc, user_router};

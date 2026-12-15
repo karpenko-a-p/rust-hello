@@ -5,22 +5,26 @@ use axum::{
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use utoipa::ToSchema;
 
 /// Ошибка валидации
-#[derive(Serialize)]
+#[derive(Serialize, ToSchema)]
 pub struct ValidationError {
     pub field: &'static str,
     pub msg: String,
 }
 
-/// Массив с ошибками валидаци
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, ToSchema)]
 pub struct ValidationErrors(pub Vec<ValidationError>);
 
 impl Into<Result<(), ValidationErrors>> for ValidationErrors {
     fn into(self) -> Result<(), ValidationErrors> {
         // Приведение массива ошибок к результату
-        if !self.0.is_empty() { Err(self) } else { Ok(()) }
+        if !self.0.is_empty() {
+            Err(self)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -40,7 +44,7 @@ pub trait Validate {
 impl IntoResponse for ValidationErrors {
     fn into_response(self) -> Response {
         // Приведение массива ошибок к формату ответа
-        (StatusCode::BAD_REQUEST, Json(self)).into_response()
+        (StatusCode::UNPROCESSABLE_ENTITY, Json(self)).into_response()
     }
 }
 
@@ -53,7 +57,7 @@ impl<T: DeserializeOwned + Validate, S: Send + Sync> FromRequest<S> for Validate
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
         // Десериализация тела запроса в DTO
         let Ok(Json(dto)) = Json::<T>::from_request(req, state).await else {
-            return Err(StatusCode::BAD_REQUEST.into_response());
+            return Err(StatusCode::UNPROCESSABLE_ENTITY.into_response());
         };
 
         // Валидация DTO
