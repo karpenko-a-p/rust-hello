@@ -8,8 +8,42 @@ use crate::{
 use axum::{Router, http::StatusCode};
 use std::time::Duration;
 use tower_http::{timeout::TimeoutLayer, trace::TraceLayer};
-use utoipa::OpenApi;
+use utoipa::{
+    Modify, OpenApi,
+    openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
+};
 use utoipa_swagger_ui::SwaggerUi;
+
+/// Аддон для авториазации в сваггере через Bearer JWT токен
+struct SecurityAddon;
+
+impl Modify for SecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        if let Some(components) = openapi.components.as_mut() {
+            components.add_security_scheme(
+                "bearer_auth",
+                SecurityScheme::Http(
+                    HttpBuilder::new()
+                        .scheme(HttpAuthScheme::Bearer)
+                        .bearer_format("JWT")
+                        .build(),
+                ),
+            );
+        }
+    }
+}
+
+/// Главная настройка для openapi
+#[derive(OpenApi)]
+#[openapi(
+     info(
+         title = "Rust enterprise CRUD template",
+         description = "Реализованы блоки для работы с пользователями и их тудушками, с базовой авторизацией через JWT и поддержкой access и refresh токенов",
+         version = "1.0.0",
+     ),
+     modifiers(&SecurityAddon)
+)]
+struct MainOpenApiDoc;
 
 /// Настройка главного роутера приложения
 pub fn setup_main_router(state: AppState) -> Router {
@@ -21,8 +55,9 @@ pub fn setup_main_router(state: AppState) -> Router {
         TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(30));
 
     // Настройка роуетра для отображения сваггера
-    let swagger_ui =
-        SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", UserRouterDoc::openapi());
+    let mut openapi = MainOpenApiDoc::openapi();
+    openapi.merge(UserRouterDoc::openapi());
+    let swagger_ui = SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", openapi);
 
     Router::new()
         .nest("/api/v1/users", user_router())

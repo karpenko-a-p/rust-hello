@@ -23,7 +23,7 @@ async fn main() {
 
     let router = setup::main_router(app_state);
 
-    let address = format!("0.0.0.0:{}", config.port);
+    let address = format!("127.0.0.1:{}", config.port);
 
     let listener = tokio::net::TcpListener::bind(address.as_str())
         .await

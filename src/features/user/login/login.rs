@@ -23,7 +23,14 @@ use axum::{
     tag = "Пользователь",
     request_body = LoginDto,
     responses (
-        (status = 200, description = "Пользователь авторизован", body = UserDto),
+        (
+            status = 200,
+            description = "Пользователь авторизован",
+            body = UserDto,
+            headers (
+                ("Authorization" = String, description = "Bearer JWT токен")
+            )
+        ),
         (status = 400, description = "Неверный пароль или email не существует", body = String),
         (status = 422, description = "Ошибка валидации", body = ValidationErrors),
     )

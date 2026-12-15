@@ -15,7 +15,7 @@ impl Role {
 }
 
 /// Данные токена
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct Claims {
     pub id: i64,
     pub email: String,

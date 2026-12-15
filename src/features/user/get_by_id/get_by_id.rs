@@ -10,14 +10,28 @@ use axum::{
     response::IntoResponse,
 };
 use serde::Deserialize;
+use utoipa::IntoParams;
 
 /// Параметры из пути запроса
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub struct Params {
     pub id: i64,
 }
 
 /// Получение пользователя по идентификатору
+#[utoipa::path(
+    get,
+    path = "/api/v1/users/{id}",
+    tag = "Пользователь",
+    params(Params),
+    security(("bearer_auth" = [])),
+    responses (
+        (status = 200, description = "Пользователь найден", body = UserDto),
+        (status = 401, description = "Необходимо авторизоваться"),
+        (status = 403, description = "Недостаточно прав", body = String),
+        (status = 404, description = "Не найден", body = String),
+    )
+)]
 pub async fn get_by_id(
     claims: Claims,
     Path(Params { id: user_id }): Path<Params>,

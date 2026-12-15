@@ -23,7 +23,14 @@ use axum::{
     tag = "Пользователь",
     request_body = RegisterDto,
     responses (
-        (status = 201, description = "Пользователь создан", body = UserDto),
+        (
+            status = 201,
+            description = "Пользователь создан",
+            body = UserDto,
+            headers (
+                ("Authorization" = String, description = "Bearer JWT токен")
+            )
+        ),
         (status = 422, description = "Ошибка валидации", body = ValidationErrors),
         (status = 409, description = "Пользователь с такой почтой уже существует", body = String),
     )
