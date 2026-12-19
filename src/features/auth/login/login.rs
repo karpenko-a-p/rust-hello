@@ -1,55 +1,49 @@
-use super::super::user_state::UserState;
 use super::login_dto::LoginDto;
 use crate::{
-    features::user::user_dto::UserDto,
+    features::auth::{CreateRefreshToken, TokensPairDto, auth_state::AuthState},
     shared::{
-        constants::BEARER_PREFIX,
         contracts::ErrorResponse,
         extractors::validated_json::{ValidatedJson, ValidationErrors},
     },
 };
 use anyhow::Context;
-use axum::{
-    Json,
-    extract::State,
-    http::{HeaderMap, StatusCode, header::AUTHORIZATION},
-    response::IntoResponse,
-};
+use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use chrono::{Duration, Utc};
+use uuid::Uuid;
 
 /// Авторизация существующего пользователя
 #[utoipa::path(
     post,
-    path = "/api/v1/users/login",
-    tag = "Пользователь",
+    path = "/api/v1/auth/login",
+    tag = "Авторизация",
     request_body = LoginDto,
     responses (
         (
             status = 200,
             description = "Пользователь авторизован",
-            body = UserDto,
-            headers (
-                ("Authorization" = String, description = "Bearer JWT токен")
-            )
+            body = TokensPairDto
         ),
         (status = 400, description = "Неверный пароль или email не существует", body = String),
         (status = 422, description = "Ошибка валидации", body = ValidationErrors),
     )
 )]
 pub async fn login(
-    State(UserState {
+    State(AuthState {
         user_repo,
         jwt_service,
         password_service,
-    }): State<UserState>,
+        hash_service,
+        token_repo,
+    }): State<AuthState>,
     ValidatedJson(dto): ValidatedJson<LoginDto>,
 ) -> Result<impl IntoResponse, ErrorResponse> {
     // Поиск пользователя по почте
     let user = user_repo
-        .get_with_password_by_email(&dto.email)
+        .get_by_email(&dto.email)
         .await
-        .context("[user.login] Получение пользователя с паролем по почте")?;
+        .context("[auth.login] Получение окращенных данных пользователя по почте")?;
 
-    let Some((user, hashed_password)) = user else {
+    let Some(user) = user else {
         // Пользователь с указанной почтой не существует
         return Err(ErrorResponse::from((
             StatusCode::BAD_REQUEST,
@@ -57,7 +51,7 @@ pub async fn login(
         )));
     };
 
-    if !password_service.verify_password(&dto.password, &hashed_password) {
+    if !password_service.verify_password(&dto.password, &user.password) {
         // Пароли не совпали
         return Err(ErrorResponse::from((
             StatusCode::BAD_REQUEST,
@@ -65,18 +59,30 @@ pub async fn login(
         )));
     }
 
-    let token = jwt_service
-        .encode(user.id, user.email.clone(), user.role.clone())
-        .context("[user.login] Подписание JWT токена")?;
+    // Создание рефреш токена
+    let refresh_token = Uuid::new_v4().to_string();
 
-    let mut headers = HeaderMap::new();
+    token_repo
+        .create(CreateRefreshToken {
+            user_id: user.id,
+            family_id: None,
+            token_hash: hash_service.hash(&refresh_token),
+            expires_at: Utc::now() + Duration::days(30),
+        })
+        .await
+        .context("[auth.login] Создание рефреш токена")?;
 
-    headers.insert(
-        AUTHORIZATION,
-        format!("{BEARER_PREFIX}{token}")
-            .parse()
-            .context("[user.login] Установка авторизационного хедера")?,
-    );
+    // Подпись JWT токена
+    let access_token = jwt_service
+        .encode(user.id, dto.email, user.role)
+        .context("[auth.login] Подписание JWT токена")?;
 
-    Ok((StatusCode::OK, headers, Json(UserDto::from(user))))
+    // Пара токенов
+    Ok((
+        StatusCode::OK,
+        Json(TokensPairDto {
+            access_token,
+            refresh_token,
+        }),
+    ))
 }

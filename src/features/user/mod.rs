@@ -1,7 +1,5 @@
 mod delete_by_id;
 mod get_by_id;
-mod login;
-mod register;
 mod user;
 mod user_dto;
 mod user_repo;

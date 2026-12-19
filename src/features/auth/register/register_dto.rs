@@ -2,13 +2,15 @@ use crate::shared::extractors::validated_json::{Validate, ValidationErrors};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
-/// Данные для создания нового пользователя в системе
+/// Данные для регистрации нового пользователя в системе
 #[derive(Deserialize, ToSchema)]
 pub struct RegisterDto {
     #[schema(format = Email, min_length = 5, max_length = 64, example = "user@example.com")]
     pub email: String,
+
     #[schema(max_length = 64)]
     pub name: String,
+
     #[schema(format = Password, example = "qwerty1234")]
     pub password: String,
 }

@@ -1,7 +1,7 @@
-drop type if exists user_role;
-
+-- Роль пользователя
 create type user_role as enum ('Admin', 'User');
 
+-- Пользователи
 create table if not exists users
 (
     id         bigserial primary key,
@@ -12,6 +12,23 @@ create table if not exists users
     role       user_role   not null
 );
 
+-- Токены
+create table if not exists refresh_tokens
+(
+    id         bigserial primary key,
+    user_id    bigint      not null references users (id) on delete cascade,
+    family_id  uuid        not null default uuidv7(),
+    token_hash text        not null unique check (length(token_hash) = 64),
+    revoked_at timestamptz,
+    expires_at timestamptz not null,
+    created_at timestamptz not null default now()
+);
+
+create index idx_refresh_tokens_user_id on refresh_tokens(user_id);
+
+create index idx_refresh_tokens_family_id on refresh_tokens(family_id);
+
+-- Тудушки
 create table if not exists todos
 (
     id         bigserial primary key,

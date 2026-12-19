@@ -7,6 +7,7 @@ use utoipa::ToSchema;
 pub struct LoginDto {
     #[schema(format = Email, min_length = 5, max_length = 64, example = "user@example.com")]
     pub email: String,
+
     #[schema(format = Password, example = "qwerty1234")]
     pub password: String,
 }

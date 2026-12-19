@@ -1,5 +1,6 @@
 use crate::{
     features::{
+        auth::{AuthRouterDoc, auth_router},
         todo::todo_router,
         user::{UserRouterDoc, user_router},
     },
@@ -57,9 +58,11 @@ pub fn setup_main_router(state: AppState) -> Router {
     // Настройка роуетра для отображения сваггера
     let mut openapi = MainOpenApiDoc::openapi();
     openapi.merge(UserRouterDoc::openapi());
+    openapi.merge(AuthRouterDoc::openapi());
     let swagger_ui = SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", openapi);
 
     Router::new()
+        .nest("/api/v1/auth", auth_router())
         .nest("/api/v1/users", user_router())
         .nest("/api/v1/todos", todo_router())
         .layer(tracing_layer)
