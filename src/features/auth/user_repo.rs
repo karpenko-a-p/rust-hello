@@ -4,6 +4,7 @@ use async_trait::async_trait;
 /// Сокращенная информация о пользователе
 pub struct UserShortInfo {
     pub id: i64,
+    pub email: String,
     pub role: Role,
     pub password: String,
 }
@@ -16,6 +17,9 @@ pub trait UserRepo: Send + Sync {
     /// Проверка существования пользователя по email
     async fn check_exists_by_email(&self, email: &str) -> RepoResult<bool>;
 
-    /// Получение сокращенных данных пользователя
+    /// Получение сокращенных данных пользователя по почте
     async fn get_by_email(&self, email: &str) -> RepoResult<Option<UserShortInfo>>;
+
+    /// Получение сокращенных данных пользователя по идентификатору
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<UserShortInfo>>;
 }

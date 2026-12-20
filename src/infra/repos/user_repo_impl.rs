@@ -73,6 +73,7 @@ impl From<DbUser> for User {
 #[derive(FromRow)]
 struct DbUserShortInfo {
     pub id: i64,
+    pub email: String,
     pub role: UserRole,
     pub passwrod: String,
 }
@@ -82,6 +83,7 @@ impl From<DbUserShortInfo> for UserShortInfo {
     fn from(value: DbUserShortInfo) -> Self {
         Self {
             id: value.id,
+            email: value.email,
             role: value.role.into(),
             password: value.passwrod,
         }
@@ -130,11 +132,25 @@ impl auth::UserRepo for UserRepoImpl {
     async fn get_by_email(&self, email: &str) -> RepoResult<Option<UserShortInfo>> {
         // Получение сокращеных данных пользователя из БД (без кэширования)
         sqlx::query_as::<_, DbUserShortInfo>(
-            "select id, role, password from users
+            "select id, email, role, password from users
             where email = $1
             limit 1",
         )
         .bind(email)
+        .fetch_optional(&self.db)
+        .await
+        .map(|u| u.map(UserShortInfo::from))
+        .map_err(RepoError::Db)
+    }
+
+    async fn get_by_id(&self, id: i64) -> RepoResult<Option<UserShortInfo>> {
+        // Получение сокращеных данных пользователя из БД по ID (без кэширования)
+        sqlx::query_as::<_, DbUserShortInfo>(
+            "select id, email, role, password from users
+            where id = $1
+            limit 1",
+        )
+        .bind(id)
         .fetch_optional(&self.db)
         .await
         .map(|u| u.map(UserShortInfo::from))

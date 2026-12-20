@@ -74,7 +74,7 @@ pub async fn login(
 
     // Подпись JWT токена
     let access_token = jwt_service
-        .encode(user.id, dto.email, user.role)
+        .encode(user.id, user.email, user.role)
         .context("[auth.login] Подписание JWT токена")?;
 
     // Пара токенов
