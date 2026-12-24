@@ -114,4 +114,18 @@ impl TokenRepo for TokenRepoImpl {
         .map(|r| r.rows_affected())
         .map_err(RepoError::Db)
     }
+
+    async fn revoke_by_hash(&self, token_hash: &str) -> RepoResult<u64> {
+        // Отзыв по хэшу
+        sqlx::query(
+            "update refresh_tokens
+            set revoked_at = now()
+            where token_hash = $1 and revoked_at is null",
+        )
+        .bind(token_hash)
+        .execute(&self.db)
+        .await
+        .map(|r| r.rows_affected())
+        .map_err(RepoError::Db)
+    }
 }

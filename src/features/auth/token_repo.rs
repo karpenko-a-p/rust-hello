@@ -22,4 +22,7 @@ pub trait TokenRepo: Send + Sync {
 
     /// Отзыв всех токенов по текущей серии
     async fn revoke_family(&self, family_id: Uuid) -> RepoResult<u64>;
+
+    /// Отзыв токена по хэшу
+    async fn revoke_by_hash(&self, token_hash: &str) -> RepoResult<u64>;
 }

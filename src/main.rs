@@ -18,7 +18,7 @@ async fn main() {
         pg_pool,
         redis,
         config.jwt_secret,
-        config.jwt_token_life_time_hours,
+        config.jwt_lifetime_minutes,
     );
 
     let router = setup::main_router(app_state);

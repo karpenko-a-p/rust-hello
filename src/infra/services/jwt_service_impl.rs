@@ -8,22 +8,22 @@ use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, errors::ErrorKi
 /// реализация сервиса JwtService
 pub struct JwtServiceImpl {
     jwt_secret: String,
-    jwt_token_life_time_hours: u8,
+    jwt_lifetime_minutes: u8,
 }
 
 impl JwtServiceImpl {
     /// Создания нового сервиса
-    pub fn new(jwt_secret: String, jwt_token_life_time_hours: u8) -> Self {
+    pub fn new(jwt_secret: String, jwt_lifetime_minutes: u8) -> Self {
         Self {
             jwt_secret,
-            jwt_token_life_time_hours,
+            jwt_lifetime_minutes,
         }
     }
 }
 
 impl JwtService for JwtServiceImpl {
     fn encode(&self, id: i64, email: String, role: Role) -> Result<String, JwtError> {
-        let exp = (Utc::now() + Duration::hours(self.jwt_token_life_time_hours as i64)).timestamp();
+        let exp = (Utc::now() + Duration::hours(self.jwt_lifetime_minutes as i64)).timestamp();
 
         jsonwebtoken::encode(
             &Header::default(),

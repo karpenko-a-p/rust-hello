@@ -4,6 +4,7 @@ mod login;
 mod refresh;
 mod refresh_token;
 mod register;
+mod logout;
 mod token_repo;
 mod tokens_pair_dto;
 mod user_repo;

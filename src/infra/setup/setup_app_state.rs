@@ -14,7 +14,7 @@ pub fn setup_app_state(
     pg_pool: PgPool,
     redis: ConnectionManager,
     jwt_secret: String,
-    jwt_token_life_time_hours: u8,
+    jwt_lifetime_minutes: u8,
 ) -> AppState {
     let user_repo = Arc::new(UserRepoImpl::new(
         pg_pool.clone(),
@@ -31,7 +31,7 @@ pub fn setup_app_state(
 
     // Сборка сервисов
     let services = Arc::new(Services {
-        jwt: Arc::new(JwtServiceImpl::new(jwt_secret, jwt_token_life_time_hours)),
+        jwt: Arc::new(JwtServiceImpl::new(jwt_secret, jwt_lifetime_minutes)),
         password: Arc::new(PasswordServiceImpl),
         hash: Arc::new(HashServiceImpl),
     });
