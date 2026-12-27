@@ -16,19 +16,19 @@ impl Validate for RequestDto {
         let mut errors = ValidationErrors::default();
 
         if self.title.is_empty() {
-            errors.push("title", "Необходимо заполнить".to_string());
+            errors.add_error("title", "Необходимо заполнить".to_string());
         }
 
         if self.title.len() > TITLE_MAX_LENGTH {
-            errors.push("title", format!("Максимальная длиная {TITLE_MAX_LENGTH}",));
+            errors.add_error("title", format!("Максимальная длиная {TITLE_MAX_LENGTH}",));
         }
 
         if self.title.is_empty() {
-            errors.push("content", "Необходимо заполнить".to_string());
+            errors.add_error("content", "Необходимо заполнить".to_string());
         }
 
         if self.title.len() > CONTENT_MAX_LENGTH {
-            errors.push("content", format!("Максимальная длиная {CONTENT_MAX_LENGTH}",));
+            errors.add_error("content", format!("Максимальная длиная {CONTENT_MAX_LENGTH}",));
         }
 
         errors.into()

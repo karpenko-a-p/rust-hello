@@ -30,8 +30,32 @@ impl Into<Result<(), ValidationErrors>> for ValidationErrors {
 
 impl ValidationErrors {
     /// Добавление ошибки в список ошибок
-    pub fn push(&mut self, field: &'static str, msg: String) {
+    pub fn add_error(&mut self, field: &'static str, msg: String) {
         self.0.push(ValidationError { field, msg });
+    }
+
+    /// Добавление ошибки со стандартным сообщением о необходимости заполнения
+    pub fn add_required_error(&mut self, field: &'static str) {
+        self.0.push(ValidationError {
+            field,
+            msg: "Необходимо заполнить".to_string(),
+        });
+    }
+
+    /// Добавление ошибки со стандартным сообщением о превышении минимальной длинны
+    pub fn add_min_length_error(&mut self, field: &'static str, len: usize) {
+        self.0.push(ValidationError {
+            field,
+            msg: format!("Минимальная длина {len}"),
+        });
+    }
+
+    /// Добавление ошибки со стандартным сообщением о превышении максимальной длинны
+    pub fn add_max_length_error(&mut self, field: &'static str, len: usize) {
+        self.0.push(ValidationError {
+            field,
+            msg: format!("Максимальная длина {len}"),
+        });
     }
 }
 
