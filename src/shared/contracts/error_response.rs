@@ -8,18 +8,18 @@ use serde::Serialize;
 /// DTO обертка для ошибки (технической/логической)
 pub struct ErrorResponse(pub Response);
 
+impl IntoResponse for ErrorResponse {
+    fn into_response(self) -> Response {
+        // Возвращаем уже сформированный response
+        self.0
+    }
+}
+
 impl From<anyhow::Error> for ErrorResponse {
     fn from(e: anyhow::Error) -> Self {
         // Логирование технической ошибки
         tracing::error!(error = ?e, "Внутренняя ошибка сервера");
         Self(StatusCode::INTERNAL_SERVER_ERROR.into_response())
-    }
-}
-
-impl IntoResponse for ErrorResponse {
-    fn into_response(self) -> Response {
-        // Возвращаем уже сформированный response
-        self.0
     }
 }
 

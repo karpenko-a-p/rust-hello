@@ -1,9 +1,6 @@
 use crate::{
     features::todo::{create::request_dto::RequestDto, todo_dto::TodoDto, todo_state::TodoState},
-    shared::{
-        contracts::{Claims, ErrorResponse},
-        extractors::validated_json::ValidatedJson,
-    },
+    shared::contracts::{Claims, ErrorResponse},
 };
 use anyhow::Context;
 use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
@@ -12,7 +9,7 @@ use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 pub async fn create(
     State(TodoState { todo_repo }): State<TodoState>,
     claims: Claims,
-    ValidatedJson(dto): ValidatedJson<RequestDto>,
+    Json(dto): Json<RequestDto>,
 ) -> Result<impl IntoResponse, ErrorResponse> {
     let todo = todo_repo
         .create(&dto.title, &dto.content, claims.id)

@@ -2,8 +2,8 @@ use super::login_dto::LoginDto;
 use crate::{
     features::auth::{CreateRefreshToken, TokensPairDto, auth_state::AuthState},
     shared::{
-        contracts::ErrorResponse,
-        extractors::validated_json::{ValidatedJson, ValidationErrors},
+        contracts::{ErrorResponse, ValidationErrors},
+        extractors::validated_json::ValidatedJson,
     },
 };
 use anyhow::Context;

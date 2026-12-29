@@ -26,6 +26,7 @@ tracing-subscriber = { version = "0.3.23", features = ["local-time"] }
 utoipa = { version = "6.0.0", features = ["axum_extras", "chrono", "uuid"] }
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }
 uuid = { version = "1.29.3", features = ["serde", "v4"] }
+validator = { version = "0.21.0", features = ["derive"] }
 
 [dev-dependencies]
 rstest = "0.29.1"

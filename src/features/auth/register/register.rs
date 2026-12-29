@@ -2,8 +2,8 @@ use super::register_dto::RegisterDto;
 use crate::{
     features::auth::{CreateRefreshToken, auth_state::AuthState, tokens_pair_dto::TokensPairDto},
     shared::{
-        contracts::{ErrorResponse, Role},
-        extractors::validated_json::{ValidatedJson, ValidationErrors},
+        contracts::{ErrorResponse, Role, ValidationErrors},
+        extractors::validated_json::ValidatedJson,
     },
 };
 use anyhow::Context;
