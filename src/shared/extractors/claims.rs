@@ -1,4 +1,5 @@
 use crate::shared::{
+    constants::BEARER_PREFIX,
     contracts::{AppState, Claims, ErrorResponse},
     ports::JwtError,
 };
@@ -7,9 +8,6 @@ use axum::{
     extract::FromRequestParts,
     http::{StatusCode, header, request::Parts},
 };
-
-/// Префикс авторизационного хедера
-const BEARER_PREFIX: &str = "Bearer ";
 
 /// Получение данных пользователя из JWT токена
 impl FromRequestParts<AppState> for Claims {

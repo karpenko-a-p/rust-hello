@@ -3,9 +3,17 @@ use sqlx::postgres::PgPoolOptions;
 
 /// Создание пула соединенией для БД postgres
 pub async fn setup_db(database_url: String) -> PgPool {
-    PgPoolOptions::new()
+    let pool = PgPoolOptions::new()
         .max_connections(5)
         .connect(database_url.as_str())
         .await
-        .expect(&format!("Ошибка подключения к БД по url: {database_url}"))
+        .expect(&format!("Ошибка подключения к БД по url: {database_url}"));
+
+    // Обновление БД
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .expect("Ошибка при выполнении миграции");
+
+    pool
 }
