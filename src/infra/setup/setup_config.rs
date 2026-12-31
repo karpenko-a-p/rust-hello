@@ -1,5 +1,9 @@
 use dotenvy::dotenv;
-use std::{env, str::FromStr};
+use std::{
+    env,
+    fmt::{Debug, Display},
+    str::FromStr,
+};
 
 /// Переменные окружения (конфиг)
 pub struct Config {
@@ -12,23 +16,25 @@ pub struct Config {
 
 /// Получение переменной окружения как строки
 fn env_string(name: &str) -> String {
-    env::var(name).expect(&format!("{name} not set"))
+    env::var(name).unwrap_or_else(|e| panic!("Не установлена пременная \"{name}\": {e}"))
 }
 
 /// Получение переменной окружения как числового значения
 fn env_number<T>(name: &str) -> T
 where
     T: FromStr,
-    T::Err: std::fmt::Debug,
+    T::Err: Debug + Display,
 {
     env_string(name)
         .parse()
-        .expect(&format!("{name} cant parse"))
+        .unwrap_or_else(|e| panic!("Не удалось преобразовать переменную \"{name}\": {e}"))
 }
 
 /// Чтение и предустановка переменных окружения
 pub fn setup_config() -> Config {
-    dotenv().expect("Не удалось загрузить .env файл");
+    dotenv()
+        .inspect_err(|e| tracing::info!(".env файл не был загружен: {e}"))
+        .unwrap_or_default();
 
     Config {
         port: env_number("PORT"),

@@ -27,7 +27,7 @@ async fn main() {
 
     let listener = tokio::net::TcpListener::bind(address.as_str())
         .await
-        .expect(&format!("Адрес {address} уже занят"));
+        .unwrap_or_else(|e| panic!("Ошибка при подключении к \"{address}\": {e}"));
 
     tracing::info!("Приложение запущено {address}");
 

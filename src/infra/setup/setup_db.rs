@@ -7,7 +7,7 @@ pub async fn setup_db(database_url: String) -> PgPool {
         .max_connections(5)
         .connect(database_url.as_str())
         .await
-        .expect(&format!("Ошибка подключения к БД по url: {database_url}"));
+        .unwrap_or_else(|e| panic!("Ошибка подключения к БД  \"{database_url}\": {e}"));
 
     // Обновление БД
     sqlx::migrate!("./migrations")

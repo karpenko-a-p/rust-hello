@@ -14,7 +14,7 @@ pub fn setup_tracing() -> WorkerGuard {
         .filename_suffix("txt")
         .max_log_files(30)
         .build("logs")
-        .expect("Failed to build log appender");
+        .expect("Ошибка при создании логгера в файл");
 
     // Настройка неблокирующей записи в файл
     let (non_blocking_file_appender, _guard) = non_blocking(file_appender);

@@ -5,7 +5,7 @@ use std::time::Duration;
 /// Создание пула соединенией для кэша redis
 pub async fn setup_cache(cache_url: String) -> ConnectionManager {
     let redis_client = Client::open(cache_url.as_str())
-        .expect(&format!("Ошибка подключения к redis по url: {cache_url}"));
+        .unwrap_or_else(|e| panic!("Ошибка подключения к redis \"{cache_url}\": {e}"));
 
     let config = ConnectionManagerConfig::new()
         .set_connection_timeout(Some(Duration::from_millis(200)))
