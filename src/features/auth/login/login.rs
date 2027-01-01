@@ -160,7 +160,10 @@ mod tests {
         let mut user_repo = MockUserRepo::new();
         let token_repo = MockTokenRepo::new();
 
-        user_repo.expect_get_by_email().return_once(|_| Ok(None));
+        user_repo
+            .expect_get_by_email()
+            .times(1)
+            .return_once(|_| Ok(None));
 
         let router = create_router(
             user_repo,
@@ -172,7 +175,6 @@ mod tests {
 
         let req_body = serde_json::json!({
             "email": "user@example.com",
-            "name": "Ivan",
             "password": "qwerty1234"
         });
 
@@ -191,10 +193,12 @@ mod tests {
 
         user_repo
             .expect_get_by_email()
+            .times(1)
             .return_once(|_| Ok(Some(UserShortInfo::default())));
 
         password_service
             .expect_verify_password()
+            .times(1)
             .return_once(|_, _| false);
 
         let router = create_router(
@@ -207,7 +211,6 @@ mod tests {
 
         let req_body = serde_json::json!({
             "email": "user@example.com",
-            "name": "Ivan",
             "password": "qwerty1234"
         });
 
@@ -226,23 +229,28 @@ mod tests {
 
         user_repo
             .expect_get_by_email()
+            .times(1)
             .return_once(|_| Ok(Some(UserShortInfo::default())));
 
         password_service
             .expect_verify_password()
+            .times(1)
             .return_once(|_, _| true);
 
         token_repo
             .expect_create()
             .withf(|crt| crt.family_id.is_none())
+            .times(1)
             .return_once(|_| Ok(RefreshToken::default()));
 
         hash_service
             .expect_hash()
+            .times(1)
             .return_once(|_| "hashed_refresh_token".to_string());
 
         jwt_service
             .expect_encode()
+            .times(1)
             .return_once(|_, _, _| Ok("jwt_token".to_string()));
 
         let router = create_router(
@@ -255,7 +263,6 @@ mod tests {
 
         let req_body = serde_json::json!({
             "email": "user@example.com",
-            "name": "Ivan",
             "password": "qwerty1234"
         });
 

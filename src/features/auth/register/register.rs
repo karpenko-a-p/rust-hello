@@ -151,6 +151,7 @@ mod tests {
 
         user_repo
             .expect_check_exists_by_email()
+            .times(1)
             .return_once(|_| Ok(true));
 
         let router = create_router(
@@ -182,27 +183,33 @@ mod tests {
 
         user_repo
             .expect_check_exists_by_email()
+            .times(1)
             .return_once(|_| Ok(false));
 
         password_service
             .expect_hash()
+            .times(1)
             .return_once(|_| Ok("hashed_password".to_string()));
 
         user_repo
             .expect_create()
+            .times(1)
             .return_once(|_, _, _, _| Ok(1_i64));
 
         hash_service
             .expect_hash()
+            .times(1)
             .return_once(|_| "hashed_refresh_token".to_string());
 
         token_repo
             .expect_create()
             .withf(|crt| crt.family_id.is_none())
+            .times(1)
             .return_once(|_| Ok(RefreshToken::default()));
 
         jwt_service
             .expect_encode()
+            .times(1)
             .return_once(|_, _, _| Ok("jwt_token".to_string()));
 
         let router = create_router(
