@@ -1,6 +1,6 @@
-mod hash_service;
-mod jwt_service;
-mod password_service;
+pub mod hash_service;
+pub mod jwt_service;
+pub mod password_service;
 
 pub use hash_service::HashService;
 pub use jwt_service::{JwtError, JwtService};

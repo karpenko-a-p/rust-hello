@@ -9,6 +9,7 @@ pub struct UserShortInfo {
     pub password: String,
 }
 
+#[cfg_attr(test, mockall::automock)]
 #[async_trait]
 pub trait UserRepo: Send + Sync {
     /// Создание нового пользователя

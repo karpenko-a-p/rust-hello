@@ -36,4 +36,6 @@ uuid = { version = "1.29.3", features = ["serde", "v4"] }
 validator = { version = "0.21.0", features = ["derive"] }
 
 [dev-dependencies]
+mockall = "0.15.0"
 rstest = "0.29.1"
+tower = { version = "0.5.3", features = ["util"] }

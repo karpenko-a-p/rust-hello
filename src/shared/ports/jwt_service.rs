@@ -15,6 +15,7 @@ pub enum JwtError {
 }
 
 /// Сервис для работы с JWT токенами
+#[cfg_attr(test, mockall::automock)]
 pub trait JwtService: Send + Sync {
     /// Подпись JWT токена
     fn encode(&self, id: i64, email: String, role: Role) -> Result<String, JwtError>;

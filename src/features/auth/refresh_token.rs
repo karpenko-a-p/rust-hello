@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// Рефреш токен
+#[cfg_attr(test, derive(Default))]
 #[derive(Deserialize, Serialize, Debug, Clone)]
 pub struct RefreshToken {
     pub id: i64,
@@ -33,15 +34,7 @@ mod tests {
 
     #[test]
     fn is_expired_test() {
-        let mut rt = RefreshToken {
-            id: 0,
-            user_id: 0,
-            family_id: Uuid::new_v4(),
-            hash: "".to_string(),
-            revoked_at: None,
-            expires_at: Utc::now(),
-            created_at: Utc::now(),
-        };
+        let mut rt = RefreshToken::default();
 
         assert!(rt.is_expired());
 
@@ -52,15 +45,7 @@ mod tests {
 
     #[test]
     fn is_revoked_test() {
-        let mut rt = RefreshToken {
-            id: 0,
-            user_id: 0,
-            family_id: Uuid::new_v4(),
-            hash: "".to_string(),
-            revoked_at: None,
-            expires_at: Utc::now(),
-            created_at: Utc::now(),
-        };
+        let mut rt = RefreshToken::default();
 
         assert!(!rt.is_revoked());
 

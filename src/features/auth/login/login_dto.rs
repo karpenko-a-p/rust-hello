@@ -39,10 +39,10 @@ mod tests {
 
     #[rstest]
     #[case::empty("", false)]
-    #[case::to_short(&"a".repeat(4), false)]
-    #[case::min(&"a".repeat(5), true)]
-    #[case::to_long(&"a".repeat(65), false)]
-    #[case::max(&"a".repeat(64), true)]
+    #[case::to_short("a@aa", false)]
+    #[case::min("a@a.a", true)]
+    #[case::to_long(&format!("{}@a.a", "a".repeat(61)), false)]
+    #[case::max(&format!("{}@a.a", "a".repeat(60)), true)]
     fn email_test(#[case] val: &str, #[case] expect: bool) {
         let mut dto = create_dto();
         dto.email = val.to_string();
@@ -59,7 +59,7 @@ mod tests {
     #[case::empty("", false)]
     #[case::to_short(&"a".repeat(5), false)]
     #[case::min(&"a".repeat(6), true)]
-    #[case::to_long(&"a".repeat(127), false)]
+    #[case::to_long(&"a".repeat(129), false)]
     #[case::max(&"a".repeat(128), true)]
     fn password_test(#[case] val: &str, #[case] expect: bool) {
         let mut dto = create_dto();

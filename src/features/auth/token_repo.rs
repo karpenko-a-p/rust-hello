@@ -12,6 +12,7 @@ pub struct CreateRefreshToken {
 }
 
 /// Репо для работы с токенами
+#[cfg_attr(test, mockall::automock)]
 #[async_trait]
 pub trait TokenRepo: Send + Sync {
     /// Создание записи с рефреш токеном

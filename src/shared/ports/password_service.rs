@@ -1,8 +1,7 @@
 use argon2::password_hash::Error;
-use async_trait::async_trait;
 
 /// Сервис для работы с паролями
-#[async_trait]
+#[cfg_attr(test, mockall::automock)]
 pub trait PasswordService: Send + Sync {
     /// Хэширование пароля
     fn hash(&self, password: &str) -> Result<String, Error>;

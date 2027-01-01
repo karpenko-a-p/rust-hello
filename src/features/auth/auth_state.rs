@@ -9,6 +9,7 @@ use axum::extract::FromRef;
 use std::sync::Arc;
 
 /// Стейт для фичи авторизации
+#[derive(Clone)]
 pub struct AuthState {
     pub jwt_service: Arc<dyn JwtService>,
     pub password_service: Arc<dyn PasswordService>,
