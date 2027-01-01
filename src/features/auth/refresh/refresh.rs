@@ -96,13 +96,13 @@ pub async fn refresh(
     };
 
     // Создание рефреш токена
-    let refresh_token = Uuid::new_v4().to_string();
+    let refresh_token = Uuid::new_v4();
 
     token_repo
         .create(CreateRefreshToken {
             user_id: user.id,
             family_id: Some(family_id),
-            token_hash: hash_service.hash(&refresh_token),
+            token_hash: hash_service.hash(&refresh_token.to_string()),
             expires_at: Utc::now() + Duration::days(30),
         })
         .await

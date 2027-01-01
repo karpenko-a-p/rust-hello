@@ -66,13 +66,13 @@ pub async fn register(
         .context("[auth.register] Создание пользователя")?;
 
     // Создание рефреш токена
-    let refresh_token = Uuid::new_v4().to_string();
+    let refresh_token = Uuid::new_v4();
 
     token_repo
         .create(CreateRefreshToken {
             user_id,
             family_id: None,
-            token_hash: hash_service.hash(&refresh_token),
+            token_hash: hash_service.hash(&refresh_token.to_string()),
             expires_at: Utc::now() + Duration::days(30),
         })
         .await
@@ -198,6 +198,7 @@ mod tests {
 
         token_repo
             .expect_create()
+            .withf(|crt| crt.family_id.is_none())
             .return_once(|_| Ok(RefreshToken::default()));
 
         jwt_service
@@ -229,9 +230,10 @@ mod tests {
         let body_bytes = body::to_bytes(response.into_body(), usize::MAX)
             .await
             .unwrap();
-        let json: serde_json::Value = serde_json::from_slice(&body_bytes).unwrap();
 
-        assert_eq!(json["access_token"], "jwt_token");
-        assert!(Uuid::parse_str(json["refresh_token"].as_str().unwrap()).is_ok());
+        let response_dto: TokensPairDto = serde_json::from_slice(&body_bytes).unwrap();
+
+        assert_eq!(response_dto.access_token, "jwt_token".to_string());
+        assert!(!response_dto.refresh_token.is_nil());
     }
 }
